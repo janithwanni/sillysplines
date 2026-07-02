@@ -1,13 +1,15 @@
 # sillysplines 1.0.0
 
-This is a new package
+This is addressing comments from the initial submission. 
+There are no papers to reference in the description, as this package is not referencing or recreating an existing academic article.
+The documentation issues have been addressed.
 
 ## R CMD check results
 
 > devtools::check()
 
-── R CMD check results ───────────────── sillysplines 1.0.0 ────
-Duration: 30.6s
+── R CMD check results ──────────────────────────────────── sillysplines 1.0.1 ────
+Duration: 28.6s
 
 0 errors ✔ | 0 warnings ✔ | 0 notes ✔
 
@@ -27,4 +29,4 @@ New submission
 
 Checks for linux, mac, windows all passed, details at:
 
-https://github.com/janithwanni/sillysplines/actions/runs/27594105044
+https://github.com/janithwanni/sillysplines/actions/runs/28599230432

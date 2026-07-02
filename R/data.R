@@ -70,7 +70,9 @@ create_data <- function(
   }
 
   if (gap > 0.2) {
-    stop("Assuming the data is scaled between -1, 1, the gap at the boundary should be less than 0.2.")
+    stop(
+      "Assuming the data is scaled between -1, 1, the gap at the boundary should be less than 0.2."
+    )
   }
 
   if (abs(r) > 0.9) {
@@ -93,14 +95,18 @@ create_data <- function(
     )
   } else if (type == "normal") {
     x <- matrix(rnorm(n_samples * 2), ncol = 2)
-    vc <- matrix(c(1, r, r, 1), byrow=TRUE, ncol=2)
+    vc <- matrix(c(1, r, r, 1), byrow = TRUE, ncol = 2)
     ev <- eigen(vc)
     vcsqrt <- diag(sqrt(ev$values)) %*% t(ev$vectors)
     x <- x %*% vcsqrt
-    df <- data.frame(x = (x[,1] - min(x[,1]))/(max(x[,1]) - min(x[,1])),
-                     y = (x[,2] - min(x[,2]))/(max(x[,2]) - min(x[,2])))
-    df <- data.frame(x = (df[,1]*(max_x - min_x) + min_x),
-                     y = (df[,2]*(max_y - min_y) + min_y))
+    df <- data.frame(
+      x = (x[, 1] - min(x[, 1])) / (max(x[, 1]) - min(x[, 1])),
+      y = (x[, 2] - min(x[, 2])) / (max(x[, 2]) - min(x[, 2]))
+    )
+    df <- data.frame(
+      x = (df[, 1] * (max_x - min_x) + min_x),
+      y = (df[, 2] * (max_y - min_y) + min_y)
+    )
   } else if (type == "grid") {
     df <- expand.grid(
       x = seq(min_x, max_x, length.out = floor(sqrt(n_samples))),
@@ -112,10 +118,10 @@ create_data <- function(
   if (gap > 0) {
     drop_these <- which(abs(bnd$advantage) < gap)
     df$class <- bnd$preds
-    df <- df[-drop_these,]
-  }
-  else
+    df <- df[-drop_these, ]
+  } else {
     df$class <- bnd$preds
+  }
   return(df)
 }
 
@@ -125,7 +131,7 @@ create_data <- function(
 #' used as noise variables. This can be used to assess the effect of
 #' high-dimensions on a model fit, and explainers.
 #'
-#' @param df A matrix or data frame with three columns (x, y, class).
+#' @param data A matrix or data frame with three columns (x, y, class).
 #' @param n_vars Integer; number of additional variables to generate.
 #'
 #' @return A data frame with three+n_vars columns, like:
@@ -151,15 +157,17 @@ create_data <- function(
 #' @export
 add_noise_vars <- function(data, n_vars = 2) {
   n <- nrow(data)
-  df <- data.frame(x1 = stats::runif(n,
-                                     min(c(data$x, data$y)),
-                                     max(c(data$x, data$y))))
-  for (i in 2:n_vars)
-    df <- cbind(df, stats::runif(n,
-                                 min(c(data$x, data$y)),
-                                 max(c(data$x, data$y))))
+  df <- data.frame(
+    x1 = stats::runif(n, min(c(data$x, data$y)), max(c(data$x, data$y)))
+  )
+  for (i in 2:n_vars) {
+    df <- cbind(
+      df,
+      stats::runif(n, min(c(data$x, data$y)), max(c(data$x, data$y)))
+    )
+  }
   df <- cbind(df, data)
-  colnames(df) <- c(paste0("x", 1:(n_vars+2)), "class")
+  colnames(df) <- c(paste0("x", 1:(n_vars + 2)), "class")
   return(df)
 }
 
@@ -167,7 +175,7 @@ add_noise_vars <- function(data, n_vars = 2) {
 #'
 #' This function removes points outside of a elliptical region
 #'
-#' @param df A matrix or data frame with three columns (x, y, class).
+#' @param data A matrix or data frame with three columns (x, y, class).
 #' @param r Numeric; Correlation defining the shape, between -1, 1; default 0.6
 #'
 #' @return A data frame with three+n_vars columns, like:
@@ -177,6 +185,9 @@ add_noise_vars <- function(data, n_vars = 2) {
 #'     \item{class}{Binary class label ("Above" or "Below")}
 #'   }
 #'
+#' @importFrom stats mahalanobis
+#' @importFrom stats rnorm
+#' @importFrom stats sd
 #' @examples
 #'
 #' coords <- matrix(c(0.2, 0.3,
@@ -192,16 +203,17 @@ add_noise_vars <- function(data, n_vars = 2) {
 trim_shape <- function(data, r = 0.6) {
   n <- nrow(data)
 
-  if (abs(r) > 0.9)
+  if (abs(r) > 0.9) {
     stop("cor needs to be within (-1, 1).")
+  }
 
   # Data needs to be standardized to make this work
-  f_std <- function(x) (x-mean(x))/(sd(x)) # assumes no missings!
-  df <- apply(data[,1:2], 2, f_std)
+  f_std <- function(x) (x - mean(x)) / (sd(x)) # assumes no missings!
+  df <- apply(data[, 1:2], 2, f_std)
   # Compute mahalanobis distance
-  vc <- matrix(c(1, r, r, 1), byrow=TRUE, ncol=2)
+  vc <- matrix(c(1, r, r, 1), byrow = TRUE, ncol = 2)
   dst <- mahalanobis(df, c(0, 0), vc)
 
-  data <- data[dst<4,]
+  data <- data[dst < 4, ]
   return(data)
 }

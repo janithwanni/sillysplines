@@ -11,9 +11,11 @@ test_that("classify_boundary works with basic linear boundary", {
 
   result <- classify_boundary(data, boundary)
 
-  expect_type(result, "character")
-  expect_length(result, nrow(data))
-  expect_equal(result, c("Below", "Above", "Below", "Above", "Below"))
+  expect_type(result, "list")
+  expect_equal(names(result), c("preds", "advantage"))
+  expect_length(result$preds, nrow(data))
+  expect_length(result$advantage, nrow(data))
+  expect_equal(result$preds, c("Below", "Above", "Below", "Above", "Below"))
 })
 
 test_that("classify_boundary works with custom class labels", {
@@ -22,7 +24,7 @@ test_that("classify_boundary works with custom class labels", {
 
   result <- classify_boundary(data, boundary, classes = c("High", "Low"))
 
-  expect_equal(result, c("Low", "High", "Low"))
+  expect_equal(result$preds, c("Low", "High", "Low"))
 })
 
 test_that("classify_boundary handles points on the boundary", {
@@ -32,7 +34,7 @@ test_that("classify_boundary handles points on the boundary", {
   result <- classify_boundary(data, boundary)
 
   # Points exactly on boundary should be classified as "Below" (second class)
-  expect_equal(result, c("Below", "Below", "Below"))
+  expect_equal(result$preds, c("Below", "Below", "Below"))
 })
 
 test_that("classify_boundary works with complex multi-segment boundary", {
@@ -48,8 +50,8 @@ test_that("classify_boundary works with complex multi-segment boundary", {
 
   result <- classify_boundary(data, boundary)
 
-  expect_length(result, nrow(data))
-  expect_true(all(result %in% c("Above", "Below")))
+  expect_length(result$preds, nrow(data))
+  expect_true(all(result$preds %in% c("Above", "Below")))
 })
 
 test_that("classify_boundary extrapolates beyond boundary range", {
@@ -66,8 +68,8 @@ test_that("classify_boundary extrapolates beyond boundary range", {
   result <- classify_boundary(data, boundary)
 
   # Should extrapolate linearly for x = 0 and x = 6
-  expect_length(result, nrow(data))
-  expect_type(result, "character")
+  expect_length(result$preds, nrow(data))
+  expect_type(result$preds, "character")
 })
 
 
@@ -77,8 +79,8 @@ test_that("classify_boundary works with matrix input for boundary", {
 
   result <- classify_boundary(data, boundary)
 
-  expect_length(result, nrow(data))
-  expect_type(result, "character")
+  expect_length(result$preds, nrow(data))
+  expect_type(result$preds, "character")
 })
 
 test_that("classify_boundary handles single point data", {
@@ -87,8 +89,8 @@ test_that("classify_boundary handles single point data", {
 
   result <- classify_boundary(data, boundary)
 
-  expect_length(result, 1)
-  expect_equal(result, "Above")
+  expect_length(result$preds, 1)
+  expect_equal(result$preds, "Above")
 })
 
 test_that("classify_boundary handles horizontal boundary", {
@@ -97,7 +99,7 @@ test_that("classify_boundary handles horizontal boundary", {
 
   result <- classify_boundary(data, boundary)
 
-  expect_equal(result, c("Below", "Above", "Below"))
+  expect_equal(result$preds, c("Below", "Above", "Below"))
 })
 
 test_that("classify_boundary handles vertical-like steep boundary", {
@@ -106,8 +108,8 @@ test_that("classify_boundary handles vertical-like steep boundary", {
 
   result <- classify_boundary(data, boundary)
 
-  expect_length(result, nrow(data))
-  expect_type(result, "character")
+  expect_length(result$preds, nrow(data))
+  expect_type(result$preds, "character")
 })
 
 # Error handling tests
@@ -166,8 +168,8 @@ test_that("classify_boundary handles NA values appropriately", {
   result <- classify_boundary(data, boundary)
 
   # approxfun will return NA for NA input
-  expect_true(is.na(result[3]))
-  expect_false(is.na(result[1]))
+  expect_true(is.na(result$preds[3]))
+  expect_false(is.na(result$preds[1]))
 })
 
 test_that("classify_boundary works with descending x coordinates in boundary", {
@@ -192,7 +194,7 @@ test_that("classify_boundary preserves order of input data", {
   result <- classify_boundary(data, boundary)
 
   # Result order should match input order
-  expect_length(result, 5)
-  expect_equal(result[1], ifelse(4 > 4, "Above", "Below")) # x=5, y=4
-  expect_equal(result[2], ifelse(2 > 2, "Above", "Below")) # x=1, y=2
+  expect_length(result$preds, 5)
+  expect_equal(result$preds[1], ifelse(4 > 4, "Above", "Below")) # x=5, y=4
+  expect_equal(result$preds[2], ifelse(2 > 2, "Above", "Below")) # x=1, y=2
 })

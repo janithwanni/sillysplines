@@ -14,7 +14,9 @@ create_data(
   coord = NULL,
   n_samples = 10000,
   type = "uniform",
-  seed = 1835
+  seed = 1835,
+  gap = 0,
+  r = 0
 )
 ```
 
@@ -36,12 +38,21 @@ create_data(
 
 - type:
 
-  String; How should the points be generated. Can be either 'uniform' or
-  'grid'
+  String; How should the points be generated. Can be either 'uniform'
+  (default), 'normal', or 'grid'
 
 - seed:
 
-  Integer; Random seed to be used for generating dataset
+  Integer; Random seed to be used for generating dataset.
+
+- gap:
+
+  Numeric; Value close to 0 defining gap at the boundary, less than 0.2
+
+- r:
+
+  Numeric; Correlation for generating normal sample, between (-0.9,
+  0.9), default 0.
 
 ## Value
 
@@ -57,7 +68,7 @@ A data frame with three columns:
 
 - class:
 
-  Binary class label (0 or 1)
+  Binary class label ("Above" or "Below")
 
 ## Details
 
@@ -75,15 +86,14 @@ coords <- matrix(c(0.2, 0.3,
                    0.4, 0.5,
                    0.6, 0.7), ncol = 2, byrow = TRUE)
 
-set.seed(1)
-df <- create_data(coord = coords, n_samples = 500)
+df <- create_data(coord = coords, n_samples = 500, seed = 717)
 head(df)
 #>           x         y class
-#> 1 0.5833290 0.2026021 Below
-#> 2 0.2218693 0.2220578 Below
-#> 3 0.5741707 0.5829402 Below
-#> 4 0.5831354 0.5024238 Below
-#> 5 0.2361910 0.3709667 Above
-#> 6 0.5364458 0.3487250 Below
+#> 1 0.5675952 0.5485005 Below
+#> 2 0.4260448 0.3920975 Below
+#> 3 0.4958921 0.3064470 Below
+#> 4 0.3227430 0.6808239 Above
+#> 5 0.3820237 0.5811095 Above
+#> 6 0.2340915 0.4497553 Above
 
 ```

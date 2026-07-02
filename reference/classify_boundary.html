@@ -13,7 +13,7 @@ points based on whether they lie above or below this boundary."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">sillysplines</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -108,11 +108,21 @@ is extrapolated linearly using the slope at the nearest endpoint</p></li>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Classify points</span></span></span>
 <span class="r-in"><span><span class="fu">classify_boundary</span><span class="op">(</span><span class="va">data</span>, <span class="va">boundary</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $preds</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Below" "Above" "Below" "Above" "Below"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $advantage</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1]  0.0  1.5  0.0  1.5 -3.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Use custom class labels</span></span></span>
 <span class="r-in"><span><span class="fu">classify_boundary</span><span class="op">(</span><span class="va">data</span>, <span class="va">boundary</span>, classes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"High"</span>, <span class="st">"Low"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $preds</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Low"  "High" "Low"  "High" "Low" </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $advantage</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1]  0.0  1.5  0.0  1.5 -3.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Complex boundary with multiple segments</span></span></span>
 <span class="r-in"><span><span class="va">boundary_complex</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
@@ -120,7 +130,12 @@ is extrapolated linearly using the slope at the nearest endpoint</p></li>
 <span class="r-in"><span>  y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">2</span>, <span class="fl">4</span>, <span class="fl">3</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">classify_boundary</span><span class="op">(</span><span class="va">data</span>, <span class="va">boundary_complex</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $preds</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Above" "Above" "Above" "Above" "Below"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $advantage</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1]  1  1  1  1 -2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

@@ -73,11 +73,21 @@ boundary <- data.frame(
 
 # Classify points
 classify_boundary(data, boundary)
+#> $preds
 #> [1] "Below" "Above" "Below" "Above" "Below"
+#> 
+#> $advantage
+#> [1]  0.0  1.5  0.0  1.5 -3.0
+#> 
 
 # Use custom class labels
 classify_boundary(data, boundary, classes = c("High", "Low"))
+#> $preds
 #> [1] "Low"  "High" "Low"  "High" "Low" 
+#> 
+#> $advantage
+#> [1]  0.0  1.5  0.0  1.5 -3.0
+#> 
 
 # Complex boundary with multiple segments
 boundary_complex <- data.frame(
@@ -85,5 +95,10 @@ boundary_complex <- data.frame(
   y = c(1, 3, 2, 4, 3)
 )
 classify_boundary(data, boundary_complex)
+#> $preds
 #> [1] "Above" "Above" "Above" "Above" "Below"
+#> 
+#> $advantage
+#> [1]  1  1  1  1 -2
+#> 
 ```

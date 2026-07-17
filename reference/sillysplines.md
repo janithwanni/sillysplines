@@ -22,6 +22,10 @@ sillysplines(width = 640, height = 640, elementId = "app")
 
   The id to be used for the container element
 
+## Value
+
+Returns an `htmlWidget` to be used within an HTML document
+
 ## Examples
 
 ``` r

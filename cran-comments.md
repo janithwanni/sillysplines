@@ -2,7 +2,7 @@
 
 This is addressing comments from the initial submission. 
 There are no papers to reference in the description, as this package is not referencing or recreating an existing academic article.
-The documentation issues have been addressed.
+The @return tag has been added to the sillysplines.Rd.
 
 ## R CMD check results
 

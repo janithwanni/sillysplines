@@ -13,6 +13,9 @@ sillysplines(width = 640, height = 640, elementId = "app")
 
 \item{elementId}{The id to be used for the container element}
 }
+\value{
+Returns an \code{htmlWidget} to be used within an HTML document
+}
 \description{
 This creates a simple htmlwidget to be used
 }

@@ -6,6 +6,8 @@
 #' @param height height of container in pixels
 #' @param elementId The id to be used for the container element
 #'
+#' @return Returns an `htmlWidget` to be used within an HTML document
+#'
 #' @import htmlwidgets
 #'
 #' @export

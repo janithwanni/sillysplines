@@ -4,14 +4,15 @@
 \alias{sillysplines}
 \title{Create a box to draw silly spline}
 \usage{
-sillysplines(width = 640, height = 640, elementId = "app")
+sillysplines(width = 640, height = 640, elementId = NULL)
 }
 \arguments{
 \item{width}{width of container in pixels}
 
 \item{height}{height of container in pixels}
 
-\item{elementId}{The id to be used for the container element}
+\item{elementId}{The id to be used for the container element. Ignored in
+Shiny, where the output id is used instead.}
 }
 \value{
 Returns an \code{htmlWidget} to be used within an HTML document

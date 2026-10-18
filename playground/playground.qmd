@@ -1,0 +1,201 @@
+---
+title: "sillysplines playground"
+format:
+  html:
+    toc: true
+    code-fold: show
+execute:
+  warning: false
+---
+
+A scratch page for poking at the `sillysplines()` widget and the data
+helpers. It loads the package from source, so rebuild the JS
+(`./build_js.sh`) and re-render to see widget changes.
+
+```{r setup}
+pkgload::load_all("..", quiet = TRUE)
+```
+
+## Default widget
+
+```{r default}
+sillysplines()
+```
+
+## Sizes
+
+Small and wide canvases. The default spline is defined as fractions of the
+canvas, so it should scale.
+
+```{r sizes}
+htmltools::tagList(
+  sillysplines(width = 300, height = 300),
+  sillysplines(width = 640, height = 240)
+)
+```
+
+## Several widgets on one page
+
+Each should be independent: dragging in one must not move the other.
+
+```{r multiple}
+htmltools::div(
+  style = "display: flex; gap: 1rem; flex-wrap: wrap;",
+  sillysplines(width = 320, height = 320, elementId = "left"),
+  sillysplines(width = 320, height = 320, elementId = "right")
+)
+```
+
+## Region colours
+
+Not yet exposed as arguments, so set the props directly.
+
+```{r colours}
+w <- sillysplines(width = 400, height = 400)
+w$x$props$upperRegionColor <- "gold"
+w$x$props$upperRegionOpacity <- 0.8
+w$x$props$lowerRegionColor <- "seagreen"
+w$x$props$lowerRegionOpacity <- 0.3
+w
+```
+
+## From boundary to data
+
+Paste coordinates from a downloaded `coords.json` here to check what
+`create_data()` produces. These match the widget's default spline.
+
+```{r coords}
+coords <- matrix(
+  c(-1.000,  1.000,
+    -0.887,  0.375,
+    -0.422,  0.375,
+    -0.031, -0.125,
+     0.500,  0.500,
+     1.000, -1.000),
+  ncol = 2, byrow = TRUE
+)
+
+plot_data <- function(df, main = NULL) {
+  plot(
+    df$x, df$y,
+    col = ifelse(df$class == "Above", "steelblue", "coral"),
+    pch = 16, cex = 0.4, asp = 1,
+    xlab = "x", ylab = "y", main = main
+  )
+  lines(coords, lwd = 2)
+}
+```
+
+### Sampling types
+
+```{r types}
+#| fig-width: 10
+#| fig-height: 3.5
+op <- par(mfrow = c(1, 3))
+for (type in c("uniform", "normal", "grid")) {
+  plot_data(create_data(coord = coords, n_samples = 2000, type = type), type)
+}
+par(op)
+```
+
+### Gap at the boundary
+
+```{r gap}
+#| fig-width: 10
+#| fig-height: 3.5
+op <- par(mfrow = c(1, 3))
+for (gap in c(0, 0.05, 0.15)) {
+  df <- create_data(coord = coords, n_samples = 2000, gap = gap)
+  plot_data(df, sprintf("gap = %s (n = %d)", gap, nrow(df)))
+}
+par(op)
+```
+
+### A boundary that doesn't span the canvas
+
+Shading in the widget holds the boundary flat beyond the end points; the
+data should agree when `xlim`/`ylim` cover the full canvas.
+
+```{r partial}
+#| fig-width: 5
+#| fig-height: 5
+short <- matrix(c(-0.5, 0, 0, 0.5, 0.5, -0.2), ncol = 2, byrow = TRUE)
+df <- create_data(coord = short, n_samples = 3000, xlim = c(-1, 1), ylim = c(-1, 1))
+plot(
+  df$x, df$y,
+  col = ifelse(df$class == "Above", "steelblue", "coral"),
+  pch = 16, cex = 0.4, asp = 1, xlab = "x", ylab = "y"
+)
+lines(short, lwd = 2)
+```
+
+### JSON round trip
+
+```{r json}
+path <- tempfile(fileext = ".json")
+jsonlite::write_json(coords, path)
+df_json <- create_data(coord_filepath = path, n_samples = 500)
+identical(df_json, create_data(coord = coords, n_samples = 500))
+```
+
+### Noise variables and trimming
+
+```{r noise-trim}
+#| fig-width: 8
+#| fig-height: 4
+df <- create_data(coord = coords, n_samples = 3000)
+head(add_noise_vars(df, n_vars = 3, seed = 1))
+
+op <- par(mfrow = c(1, 2))
+plot_data(trim_shape(df, r = 0), "trim_shape(r = 0)")
+plot_data(trim_shape(df, r = 0.6), "trim_shape(r = 0.6)")
+par(op)
+```
+
+## Live Shiny round trip
+
+Quarto renders a static page, so this chunk doesn't run here. Run it from
+the console to drag the spline and watch the data update via
+`input$<outputId>_coords`.
+
+```{r shiny}
+#| eval: false
+library(shiny)
+
+shinyApp(
+  ui = fluidPage(
+    fluidRow(
+      column(6, sillysplinesOutput("splines", height = "500px")),
+      column(
+        6,
+        sliderInput("gap", "gap", 0, 0.2, 0, step = 0.01),
+        plotOutput("data", height = "450px")
+      )
+    ),
+    verbatimTextOutput("coords")
+  ),
+  server = function(input, output) {
+    output$splines <- renderSillysplines(sillysplines(width = 500, height = 500))
+
+    coords <- reactive({
+      req(input$splines_coords)
+      do.call(rbind, input$splines_coords)
+    })
+
+    output$coords <- renderPrint(coords())
+
+    output$data <- renderPlot({
+      df <- create_data(
+        coord = coords(), n_samples = 3000, gap = input$gap,
+        xlim = c(-1, 1), ylim = c(-1, 1)
+      )
+      plot(
+        df$x, df$y,
+        col = ifelse(df$class == "Above", "steelblue", "coral"),
+        pch = 16, cex = 0.4, asp = 1, xlab = "x", ylab = "y"
+      )
+      lines(coords(), lwd = 2)
+    })
+  }
+)
+```

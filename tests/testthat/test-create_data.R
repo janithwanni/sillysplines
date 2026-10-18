@@ -25,7 +25,6 @@ describe("create_data() with piecewise decision boundary", {
       byrow = TRUE
     )
 
-    set.seed(1)
     df <- create_data(coord = coords, n_samples = 20)
 
     # Build boundary interpolator manually (same behavior as approxfun)
@@ -60,37 +59,12 @@ describe("create_data() with piecewise decision boundary", {
     expect_named(df, c("x", "y", "class"))
   })
 
-  it("produces correct classes for points on known boundary values", {
-    coords <- matrix(
-      c(
-        0.0,
-        0.0,
-        1.0,
-        1.0
-      ),
-      ncol = 2,
-      byrow = TRUE
-    )
+  it("labels points on a known boundary consistently with classify_boundary", {
+    coords <- matrix(c(0, 0, 1, 1), ncol = 2, byrow = TRUE)
 
-    # Create points exactly below, on, and above y = x
-    df <- data.frame(
-      x = c(0.25, 0.50, 0.75),
-      y = c(0.20, 0.50, 0.90)
-    )
+    df <- create_data(coord = coords, n_samples = 200)
 
-    boundary_fn <- approxfun(coords[, 1], coords[, 2], rule = 2)
-    expected <- as.integer(df$y > boundary_fn(df$x))
-
-    # Inject into classification logic using the function
-    result <- create_data(coord = coords, n_samples = 0)
-    # Overwrite x,y while keeping classification logic
-    result <- within(result[rep(1, 3), ], {
-      x <- df$x
-      y <- df$y
-      class <- as.integer(y > boundary_fn(x))
-    })
-
-    expect_equal(result$class, expected)
+    expect_identical(df$class, ifelse(df$y > df$x, "Above", "Below"))
   })
 
   it("throws an error if both coord and coord_filepath are missing", {
@@ -108,5 +82,103 @@ describe("create_data() with piecewise decision boundary", {
     df <- create_data(coord = coords, n_samples = 123)
 
     expect_equal(nrow(df), 123)
+  })
+
+  it("returns the same data for the same seed, for every type", {
+    coords <- matrix(c(-1, -1, 0, 0.5, 1, 1), ncol = 2, byrow = TRUE)
+    for (type in c("uniform", "normal", "grid")) {
+      expect_identical(
+        create_data(coord = coords, n_samples = 50, type = type, seed = 1),
+        create_data(coord = coords, n_samples = 50, type = type, seed = 1)
+      )
+    }
+  })
+
+  it("returns floor(sqrt(n_samples))^2 rows for the grid type", {
+    coords <- matrix(c(0, 0, 1, 1), ncol = 2, byrow = TRUE)
+    expect_equal(nrow(create_data(coord = coords, n_samples = 10, type = "grid")), 9)
+  })
+
+  it("rejects an unknown type", {
+    coords <- matrix(c(0, 0, 1, 1), ncol = 2, byrow = TRUE)
+    expect_error(create_data(coord = coords, type = "Uniform"), "should be one of")
+  })
+
+  it("removes only points within the gap", {
+    coords <- matrix(c(0, 0, 1, 1), ncol = 2, byrow = TRUE)
+
+    df <- create_data(coord = coords, n_samples = 500, gap = 0.1)
+
+    expect_true(nrow(df) > 0)
+    expect_true(nrow(df) < 500)
+    expect_true(all(abs(df$y - df$x) >= 0.1))
+  })
+
+  it("keeps every point when no point falls within the gap", {
+    coords <- matrix(c(0, 0, 1, 1), ncol = 2, byrow = TRUE)
+
+    df <- create_data(coord = coords, n_samples = 5, gap = 1e-9)
+
+    expect_equal(nrow(df), 5)
+  })
+
+  it("rejects a negative or too large gap", {
+    coords <- matrix(c(0, 0, 1, 1), ncol = 2, byrow = TRUE)
+    expect_error(create_data(coord = coords, gap = -0.1))
+    expect_error(create_data(coord = coords, gap = 0.3))
+  })
+
+  it("samples within xlim and ylim when supplied", {
+    coords <- matrix(c(-0.5, 0, 0.5, 0), ncol = 2, byrow = TRUE)
+
+    expect_error(create_data(coord = coords, n_samples = 10), "ylim")
+
+    df <- create_data(
+      coord = coords, n_samples = 500, xlim = c(-1, 1), ylim = c(-1, 1)
+    )
+    expect_true(all(df$x >= -1 & df$x <= 1 & df$y >= -1 & df$y <= 1))
+    expect_true(any(df$x < -0.5))
+    expect_setequal(unique(df$class), c("Above", "Below"))
+  })
+})
+
+describe("add_noise_vars()", {
+  coords <- matrix(c(0, 0, 1, 1), ncol = 2, byrow = TRUE)
+  df <- create_data(coord = coords, n_samples = 20)
+
+  it("adds the requested number of noise variables before x and y", {
+    for (n_vars in 0:3) {
+      out <- add_noise_vars(df, n_vars)
+      expect_named(out, c(paste0("x", seq_len(n_vars + 2)), "class"))
+      expect_equal(out[[n_vars + 1]], df$x)
+      expect_equal(out[[n_vars + 2]], df$y)
+      expect_equal(out$class, df$class)
+    }
+  })
+
+  it("is reproducible when a seed is given", {
+    expect_identical(add_noise_vars(df, 2, seed = 1), add_noise_vars(df, 2, seed = 1))
+  })
+
+  it("validates its inputs", {
+    expect_error(add_noise_vars(df[, c("x", "y")]), "class")
+    expect_error(add_noise_vars(df, -1))
+    expect_error(add_noise_vars(df, 1.5))
+  })
+})
+
+describe("trim_shape()", {
+  coords <- matrix(c(0, 0, 1, 1), ncol = 2, byrow = TRUE)
+  df <- create_data(coord = coords, n_samples = 500)
+
+  it("returns a subset of the rows with the same columns", {
+    out <- trim_shape(df)
+    expect_named(out, names(df))
+    expect_true(nrow(out) < nrow(df))
+    expect_true(all(rownames(out) %in% rownames(df)))
+  })
+
+  it("rejects correlations outside (-0.9, 0.9)", {
+    expect_error(trim_shape(df, r = 0.95), "between -0.9 and 0.9")
   })
 })

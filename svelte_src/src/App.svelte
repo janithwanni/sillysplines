@@ -1,219 +1,192 @@
 <script>
 import {onMount} from "svelte";
-import * as d3 from "d3"
-const props = $props();
-let width = props.width ?? 640;
-let height = props.height ?? 640;
-const svgBounds = {xMin:0, yMin:0, xMax: width, yMax: height}
-const targetBounds = {xMin: -1, yMin: -1, xMax: 1, yMax: 1}
+
+let {
+  width = 640,
+  height = 640,
+  inputId = null,
+  upperRegionColor = "lightblue",
+  upperRegionOpacity = 0.5,
+  lowerRegionColor = "lightcoral",
+  lowerRegionOpacity = 0.5,
+} = $props();
+
+// width/height may arrive as CSS strings (e.g. "100%") from R; the SVG
+// coordinate system needs numbers, so fall back to the default size
+const W = Number(width) > 0 ? Number(width) : 640;
+const H = Number(height) > 0 ? Number(height) : 640;
+
+// Minimum horizontal distance between neighbouring points so the boundary
+// stays a function of x (no vertical segments, no reordering)
+const MIN_GAP = 1;
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const scale = (x, domMin, domMax, ranMin, ranMax) => {
   return ((x - domMin) / (domMax - domMin)) * (ranMax - ranMin) + ranMin
 }
-const translateCoords = function(points) {
-    points = points.map(p => {
-        return [
-          scale(p[0], svgBounds.xMin, svgBounds.xMax, targetBounds.xMin, targetBounds.xMax),
-          scale(p[1], svgBounds.yMin, svgBounds.yMax, targetBounds.yMax, targetBounds.yMin) // switch y axis
-        ]  
-      })
-    return points
-}
 
+// Default spline, expressed as fractions of the canvas so it works at any size.
+// Points are always kept sorted by x.
+let points = $state([
+  [0, 1],
+  [36 / 640, 440 / 640],
+  [185 / 640, 440 / 640],
+  [310 / 640, 280 / 640],
+  [480 / 640, 480 / 640],
+  [1, 0],
+].map(([fx, fy]) => ({x: fx * W, y: fy * H})));
 
-let container;
-// TODO: This is not good to hard code coordinates but I have to for the show
-let points = $state([[0, height], 
-  [36, 440],
-  [185, 440],
-  [310, 280],
-  [480, 480],
-  // [width/4, height / 4],
-  // [width*0.75, height*0.75],
-  [width, 0]])
-const coords = JSON.stringify(translateCoords($state.snapshot(points))) 
-console.log(coords)
-if (typeof Shiny !== "undefined"){
-Shiny.setInputValue("svelte_data", coords, { priority: "event" });
-Shiny.setInputValue("app-primary-svelte_data", coords, { priority: "event" });
-}
-$inspect(points)
-
+let selected = $state(points[0]);
 let svg;
-let selected = $derived(points[0])
-let upperPolygon = $derived([
-  [0,0],
-  ...points,
-  [width, 0]
-])
-let lowerPolygon = $derived([
-  [0, height],
-  ...points,
-  [width, height] //,
-])
+let dragging = null;
 
-const svg2Screen = function(x,y) {
-// need svgpoint and  inverse mat
-  const pt = svg.node().createSVGPoint();
-  pt.x = x 
-  pt.y = y 
-  return pt.matrixTransform(svg.node().getScreenCTM().inverse())
+const toPoint = p => `${p.x},${p.y}`;
+// Outside the first/last point the boundary is held flat, matching
+// stats::approxfun(rule = 2) on the R side
+let first = $derived(points[0]);
+let last = $derived(points[points.length - 1]);
+let linePoints = $derived(points.map(toPoint).join(" "));
+let upperPolygon = $derived(
+  [{x: 0, y: 0}, {x: 0, y: first.y}, ...points, {x: W, y: last.y}, {x: W, y: 0}]
+    .map(toPoint).join(" ")
+);
+let lowerPolygon = $derived(
+  [{x: 0, y: H}, {x: 0, y: first.y}, ...points, {x: W, y: last.y}, {x: W, y: H}]
+    .map(toPoint).join(" ")
+);
+
+const translateCoords = function() {
+  return points.map(p => [
+    scale(p.x, 0, W, -1, 1),
+    scale(p.y, 0, H, 1, -1) // switch y axis
+  ]);
 }
 
-const dragSubject = function(e) {
-    let subject = e.sourceEvent.target.__data__;
-    if(!subject) {
-      console.log("adding new point")
-      let transP = svg2Screen(e.sourceEvent.x, e.sourceEvent.y)
-      subject = [transP.x, transP.y]
-        points.push(subject = [transP.x, transP.y]);
-      console.log("sorting set of points")
-        points.sort((a, b) => b[0] - a[0])
-        update()
-      }
-    return subject;
+const sendToShiny = function() {
+  if (typeof Shiny === "undefined" || !Shiny.setInputValue) return;
+  const coords = JSON.stringify(translateCoords());
+  if (inputId) {
+    Shiny.setInputValue(`${inputId}_coords`, coords, { priority: "event" });
   }
-
-const dragStarted = function({subject}) {
-    selected = subject;
-    update();
-  }
-
-const dragged = function(e) {
-    let transP = svg2Screen(e.sourceEvent.x, e.sourceEvent.y)
-    e.subject[0] = Math.max(0, Math.min(width, transP.x));
-    e.subject[1] = Math.max(0, Math.min(height, transP.y));
-    update()
-  }
-
-const updatePolygon = function() {
-  console.log("updating polygons")
-        // Draw the upper polygon
-    d3.select("#upper-poly")
-      .attr("points", upperPolygon.sort((a,b) => a[0] - b[0]).map(p => p.join(",")).join(" "))
-
-    // Draw the lower polygon
-    d3.select("#lower-poly")
-      .attr("points", lowerPolygon.sort((a,b) => a[0] - b[0]).map(p => p.join(",")).join(" "))
-
+  // Legacy input names, kept for existing apps
+  Shiny.setInputValue("svelte_data", coords, { priority: "event" });
+  Shiny.setInputValue("app-primary-svelte_data", coords, { priority: "event" });
 }
 
-const update = function(){
-    const line = d3.line().curve(d3.curveLinear)
-    svg.select("#pathLine").attr("d", line)
-    svg.append("g").attr("id", "circles")
-    const circle = svg.select("#circles").selectAll("g")
-      .data(points, d => d)
-
-    circle.enter().append("g")
-      .call(g => g.append("circle")
-        .attr("r", 30)
-        .attr("fill", "none")
-      )
-      .call(g => g.append("circle")
-        .attr("r", 0)
-        .attr("stroke", "black")
-        .attr("stroke-width", 1.5)
-        .transition()
-        .duration(750)
-        .attr("r", 5)
-      )
-      .merge(circle)
-      .attr("transform", d => `translate(${d})`)
-      .select("circle:last-child")
-      .attr("fill", d => d === selected ? "lightblue": "black" )
-
-    circle.exit().remove();
-    updatePolygon()
-    const coords = JSON.stringify(translateCoords($state.snapshot(points))) 
-    console.log($state.snapshot(points))
-    console.log(coords)
-    if (typeof Shiny !== "undefined") {
-    Shiny.setInputValue("svelte_data", coords, { priority: "event" });
-    Shiny.setInputValue("app-primary-svelte_data", coords, { priority: "event" });
-      }
+const toSvgCoords = function(e) {
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX;
+  pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  return {x: clamp(p.x, 0, W), y: clamp(p.y, 0, H)};
 }
 
+// Allowed x range for the point at index i, keeping neighbours apart
+const xBounds = function(i) {
+  const lo = i > 0 ? points[i - 1].x + MIN_GAP : 0;
+  const hi = i < points.length - 1 ? points[i + 1].x - MIN_GAP : W;
+  return [lo, hi];
+}
 
-onMount(() => {
+const onPointerDown = function(e) {
+  if (e.button !== 0) return;
+  const p = toSvgCoords(e);
+  const index = e.target.dataset?.index;
 
-  svg = d3.create("svg")
-    .attr("viewBox", [0, 0, width, height])
-    .attr("tabIndex", 1)
-    .attr("pointer-events", "all")
-    .attr("style", "display: block; width: 100%; height: 100%")
-    .call(d3.drag()
-      .subject(dragSubject)
-      .on("start", dragStarted)
-      .on("drag", dragged)
-    )
-
-  const xScale = d3.scaleLinear()
-    .domain([0, width])
-    .range([0, width])
-
-  const yScale = d3.scaleLinear()
-    .domain([0, height])
-    .range([0, height])
-
-  svg.append("rect")
-    .attr("fill", "none")
-    .attr("width", width)
-    .attr("height", height)
-
-      // Draw the upper polygon
-    svg.append("polygon")
-      .attr("id", "upper-poly")
-      .attr("pointer-events", "none")
-      .attr("points", upperPolygon.map(p => p.join(",")).join(" "))
-      .attr("fill", "lightblue")
-      .attr("opacity", 0.5);
-
-    // Draw the lower polygon
-    svg.append("polygon")
-      .attr("id", "lower-poly")
-      .attr("pointer-events", "none")
-      .attr("points", lowerPolygon.sort((a,b) => a[0] - b[0]).map(p => p.join(",")).join(" "))
-      .attr("fill", "lightcoral")
-      .attr("opacity", 0.5);
-
-  svg.append("path")
-    .attr("id", "pathLine")
-    .datum(points)
-    .attr("fill", "none")
-    .attr("stroke", "black")
-    .attr("stroke-width", 1.5)
-    .call(update)
-    
-  container.append(svg.node())
-  })
-
-const handleDownload = function(event) {
-  const coords = JSON.stringify(translateCoords($state.snapshot(points))) 
-  console.log(coords)
-  if (typeof Shiny  !== "undefined") {
-    Shiny.setInputValue("svelte_data", coords, { priority: "event" });
-    Shiny.setInputValue("app-primary-svelte_data", coords, { priority: "event" });
+  if (index !== undefined) {
+    dragging = points[Number(index)];
+  } else {
+    // Insert a new point between its neighbours
+    let i = points.findIndex(q => q.x > p.x);
+    if (i === -1) i = points.length;
+    const lo = i > 0 ? points[i - 1].x + MIN_GAP : 0;
+    const hi = i < points.length ? points[i].x - MIN_GAP : W;
+    if (lo > hi) return; // no room between neighbours
+    points.splice(i, 0, {x: clamp(p.x, lo, hi), y: p.y});
+    dragging = points[i];
   }
-  const jsonstr = JSON.stringify(translateCoords($state.snapshot(points)))
-  const blob = new Blob([jsonstr], {type: 'application/json'})
+
+  selected = dragging;
+  svg.setPointerCapture(e.pointerId);
+  e.preventDefault();
+}
+
+const onPointerMove = function(e) {
+  if (!dragging) return;
+  const p = toSvgCoords(e);
+  const [lo, hi] = xBounds(points.indexOf(dragging));
+  dragging.x = clamp(p.x, lo, hi);
+  dragging.y = p.y;
+}
+
+const onPointerUp = function(e) {
+  if (!dragging) return;
+  dragging = null;
+  if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
+  sendToShiny();
+}
+
+onMount(sendToShiny);
+
+const handleDownload = function() {
+  sendToShiny();
+  const blob = new Blob([JSON.stringify(translateCoords())], {type: 'application/json'})
+  const url = window.URL.createObjectURL(blob)
   const link = document.createElement("a")
   link.download = "coords.json"
-  link.href = window.URL.createObjectURL(blob)
-  link.dataset.downloadurl = ["text/json", link.download, link.href].join(":");
-  const evt = new MouseEvent("click", {
-      view: window,
-      bubbles: true,
-      cancelable: true,
-  });
-  link.dispatchEvent(evt);
+  link.href = url
+  document.body.appendChild(link)
+  link.click()
   link.remove()
+  window.URL.revokeObjectURL(url)
 }
 
 </script>
 
-<div bind:this={container} style={`border: 1px solid black; width: 100%; aspect-ratio: ${height}/${width}`}>
+<div style={`border: 1px solid black; width: 100%; aspect-ratio: ${W}/${H}`}>
+  <svg
+    bind:this={svg}
+    viewBox={`0 0 ${W} ${H}`}
+    style="display: block; width: 100%; height: 100%; touch-action: none"
+    role="application"
+    aria-label="Decision boundary editor"
+    onpointerdown={onPointerDown}
+    onpointermove={onPointerMove}
+    onpointerup={onPointerUp}
+    onpointercancel={onPointerUp}
+  >
+    <rect width={W} height={H} fill="transparent" />
+    <polygon class="passive" points={upperPolygon} fill={upperRegionColor} opacity={upperRegionOpacity} />
+    <polygon class="passive" points={lowerPolygon} fill={lowerRegionColor} opacity={lowerRegionOpacity} />
+    {#if first.x > 0}
+      <line class="passive" x1="0" y1={first.y} x2={first.x} y2={first.y} stroke="black" stroke-width="1.5" stroke-dasharray="4 4" />
+    {/if}
+    {#if last.x < W}
+      <line class="passive" x1={last.x} y1={last.y} x2={W} y2={last.y} stroke="black" stroke-width="1.5" stroke-dasharray="4 4" />
+    {/if}
+    <polyline class="passive" points={linePoints} fill="none" stroke="black" stroke-width="1.5" />
+    {#each points as p, i (p)}
+      <g transform={`translate(${p.x},${p.y})`}>
+        <circle r="30" fill="transparent" data-index={i} />
+        <circle class="passive marker" r="5" stroke="black" stroke-width="1.5"
+          fill={p === selected ? "lightblue" : "black"} />
+      </g>
+    {/each}
+  </svg>
 </div>
 <div style="width: 100%; padding-top: 1em; display: flex; justify-content: center; align-items: center">
-  <input style="padding: 1em; color: white; background-color: black; border-radius: 1em"  type="button" value="Download boundary" id = "load_bounds" onclick={handleDownload}/>
+  <input style="padding: 1em; color: white; background-color: black; border-radius: 1em" type="button" value="Download boundary" onclick={handleDownload}/>
 </div>
 
+<style>
+  .passive {
+    pointer-events: none;
+  }
+  .marker {
+    animation: grow 750ms ease-out;
+  }
+  @keyframes grow {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+  }
+</style>

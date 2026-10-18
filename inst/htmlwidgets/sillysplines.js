@@ -4,18 +4,20 @@ HTMLWidgets.widget({
   type: "output",
 
   factory: function (el, width, height) {
-    // TODO: define shared variables for this instance
+    let instance = null;
 
     return {
       renderValue: function (x) {
-        console.log("About to render widget");
-        console.log(x);
-        // TODO: code to render the widget, e.g.
-        sillysplines(x.target, x.props);
+        // Re-renders (e.g. from Shiny) replace the existing widget
+        if (instance) {
+          instance.destroy();
+          el.innerHTML = "";
+        }
+        instance = sillysplines(el, x.props);
       },
 
       resize: function (width, height) {
-        // TODO: code to re-render the widget with a new size
+        // The SVG scales with its container via viewBox, nothing to do
       },
     };
   },

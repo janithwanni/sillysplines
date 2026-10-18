@@ -4,15 +4,19 @@
 \alias{add_noise_vars}
 \title{Add noise variables to create high-dimensional data}
 \usage{
-add_noise_vars(data, n_vars = 2)
+add_noise_vars(data, n_vars = 2, seed = NULL)
 }
 \arguments{
 \item{data}{A matrix or data frame with three columns (x, y, class).}
 
 \item{n_vars}{Integer; number of additional variables to generate.}
+
+\item{seed}{Integer; Random seed used to generate the noise variables.
+Default \code{NULL} uses the current random state.}
 }
 \value{
-A data frame with three+n_vars columns, like:
+A data frame with three+n_vars columns. The noise variables come
+first, followed by the original x and y, e.g. for \code{n_vars = 2}:
 \describe{
 \item{x1}{Random uniform coordinate}
 \item{x2}{Random uniform coordinate}

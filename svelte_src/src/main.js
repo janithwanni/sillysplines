@@ -1,29 +1,25 @@
-import { mount } from "svelte";
+import { mount, unmount } from "svelte";
 import "./app.css";
 import App from "./App.svelte";
 
-export default function sillysplines(target, props) {
-  if (target === undefined) {
-    target = "app";
+// `target` may be a DOM element or the id of one
+export default function sillysplines(target = "app", props = {}) {
+  const el =
+    typeof target === "string" ? document.getElementById(target) : target;
+  if (!el) {
+    throw new Error(`sillysplines: target element '${target}' not found`);
   }
-  console.log("In main function of sillysplines");
-  console.log(target, props);
-  console.log(
-    `target is ${target} and the element is`,
-    document.getElementById(target),
-  );
   const app = mount(App, {
-    target: document.getElementById(target),
-    props: props,
-    // TODO: Add an option to pass the initial spline and size as a prop
+    target: el,
+    props: { inputId: el.id || null, ...props },
+    // TODO: Add an option to pass the initial spline as a prop
     // TODO: Future props to add
-    // lower region color, opacity
-    // upper region color, opacity
     // spline color, stroke-width
     // point color, radius, toAnimate, highlightColor
     // showDownload
   });
-  return app;
+  return {
+    app,
+    destroy: () => unmount(app),
+  };
 }
-
-// export default app;

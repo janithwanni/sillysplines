@@ -3,17 +3,303 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Squiggle tool test</title>
+    <title>sillysplines playground</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        color: #222;
+        background: #fafafa;
+      }
+      header {
+        padding: 0.75rem 1.5rem;
+        border-bottom: 1px solid #ddd;
+        background: white;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.25rem;
+      }
+      header p {
+        margin: 0.25rem 0 0;
+        color: #666;
+        font-size: 0.875rem;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 280px minmax(0, 1fr) 340px;
+        gap: 1.5rem;
+        padding: 1.5rem;
+        align-items: start;
+      }
+      @media (max-width: 1100px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+      section {
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 1rem;
+      }
+      section h2 {
+        margin: 0 0 0.75rem;
+        font-size: 0.95rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #555;
+      }
+      label {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.6rem;
+        font-size: 0.875rem;
+      }
+      label input[type="number"],
+      label input[type="text"] {
+        width: 8rem;
+        padding: 0.25rem 0.4rem;
+      }
+      label input[type="range"] {
+        width: 8rem;
+      }
+      fieldset {
+        border: 1px solid #eee;
+        border-radius: 6px;
+        margin: 0 0 0.75rem;
+        padding: 0.5rem 0.75rem 0.25rem;
+      }
+      legend {
+        font-size: 0.8rem;
+        color: #777;
+        padding: 0 0.25rem;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+      }
+      /* app.css gives buttons a dark background without a text colour */
+      .row button {
+        color: white;
+        padding: 0.45em 0.9em;
+        font-size: 0.875rem;
+      }
+      .row button.secondary {
+        background: #e8e8e8;
+        color: #222;
+      }
+      #widget-frame {
+        margin: 0 auto;
+        resize: horizontal;
+        overflow: auto;
+        min-width: 150px;
+        max-width: 100%;
+        padding: 0.5rem;
+        border: 1px dashed #bbb;
+      }
+      .hint {
+        font-size: 0.8rem;
+        color: #777;
+        margin: 0.5rem 0 0;
+      }
+      pre {
+        margin: 0;
+        padding: 0.5rem;
+        background: #f3f3f3;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        max-height: 260px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      #log {
+        max-height: 320px;
+      }
+      #error {
+        color: #b00020;
+        font-size: 0.85rem;
+        white-space: pre-wrap;
+      }
+    </style>
   </head>
   <body>
-    <div><h1>The squiggle tool</h1></div>
-    <br />
-    <div class="squiggle_container">
-      <div id="elemId"></div>
-    </div>
-    <script type="module" src="/src/main.js"></script>
-    <script>
-      squiggle("#elemId");
+    <header>
+      <h1>sillysplines playground</h1>
+      <p>
+        Change the props, then remount the widget. A fake <code>Shiny</code>
+        object records every <code>setInputValue</code> call.
+      </p>
+    </header>
+
+    <main>
+      <section>
+        <h2>Props</h2>
+        <form id="props-form">
+          <fieldset>
+            <legend>Canvas</legend>
+            <label>width <input type="number" name="width" value="640" min="1" /></label>
+            <label>height <input type="number" name="height" value="640" min="1" /></label>
+            <label>inputId <input type="text" name="inputId" value="boundary" /></label>
+          </fieldset>
+          <fieldset>
+            <legend>Upper region</legend>
+            <label>colour <input type="color" name="upperRegionColor" value="#add8e6" /></label>
+            <label>opacity <input type="range" name="upperRegionOpacity" min="0" max="1" step="0.05" value="0.5" /></label>
+          </fieldset>
+          <fieldset>
+            <legend>Lower region</legend>
+            <label>colour <input type="color" name="lowerRegionColor" value="#f08080" /></label>
+            <label>opacity <input type="range" name="lowerRegionOpacity" min="0" max="1" step="0.05" value="0.5" /></label>
+          </fieldset>
+          <label>
+            Remount on every change
+            <input type="checkbox" id="auto-remount" checked />
+          </label>
+          <label>
+            Fake Shiny present
+            <input type="checkbox" id="shiny-enabled" checked />
+          </label>
+          <div class="row">
+            <button type="submit">Remount</button>
+            <button type="button" class="secondary" id="destroy">Destroy</button>
+            <button type="button" class="secondary" id="reset">Reset props</button>
+          </div>
+        </form>
+        <p class="hint">Props passed to <code>sillysplines()</code>:</p>
+        <pre id="props-json"></pre>
+      </section>
+
+      <section>
+        <h2>Widget</h2>
+        <div id="widget-frame" style="width: 480px">
+          <div id="boundary"></div>
+        </div>
+        <p class="hint">
+          Click empty space to add a point and drag points to move them. Drag
+          the bottom-right corner of the dashed box to test resizing.
+        </p>
+        <div id="error"></div>
+      </section>
+
+      <section>
+        <h2>Latest coords</h2>
+        <pre id="coords">(none yet)</pre>
+        <h2 style="margin-top: 1rem">Shiny.setInputValue log</h2>
+        <pre id="log"></pre>
+        <div class="row">
+          <button type="button" class="secondary" id="clear-log">Clear log</button>
+        </div>
+      </section>
+    </main>
+
+    <script type="module">
+      import sillysplines from "/src/main.js";
+
+      const form = document.getElementById("props-form");
+      const frame = document.getElementById("widget-frame");
+      const propsJson = document.getElementById("props-json");
+      const coordsEl = document.getElementById("coords");
+      const logEl = document.getElementById("log");
+      const errorEl = document.getElementById("error");
+      const autoRemount = document.getElementById("auto-remount");
+      const shinyEnabled = document.getElementById("shiny-enabled");
+
+      const defaults = Object.fromEntries(
+        [...form.elements].filter((el) => el.name).map((el) => [el.name, el.value]),
+      );
+      const numericProps = new Set([
+        "width",
+        "height",
+        "upperRegionOpacity",
+        "lowerRegionOpacity",
+      ]);
+
+      // Stand-in for the Shiny JS API so the widget's events can be inspected
+      const fakeShiny = {
+        setInputValue(name, value, opts) {
+          const time = new Date().toLocaleTimeString();
+          logEl.textContent =
+            `[${time}] ${name} ${opts ? JSON.stringify(opts) : ""}\n  ${value}\n` +
+            logEl.textContent;
+          try {
+            coordsEl.textContent = JSON.stringify(JSON.parse(value), null, 2);
+          } catch {
+            coordsEl.textContent = String(value);
+          }
+        },
+      };
+      const syncShiny = () => {
+        if (shinyEnabled.checked) window.Shiny = fakeShiny;
+        else delete window.Shiny;
+      };
+
+      const readProps = () => {
+        const props = {};
+        for (const el of form.elements) {
+          if (!el.name) continue;
+          props[el.name] = numericProps.has(el.name) ? Number(el.value) : el.value;
+        }
+        return props;
+      };
+
+      let instance = null;
+      const destroy = () => {
+        instance?.destroy();
+        instance = null;
+        frame.innerHTML = "";
+      };
+
+      const mountWidget = () => {
+        destroy();
+        syncShiny();
+        errorEl.textContent = "";
+        const props = readProps();
+        // The element id is the default inputId, mirroring htmlwidgets
+        const el = document.createElement("div");
+        el.id = props.inputId || "boundary";
+        frame.appendChild(el);
+        propsJson.textContent = JSON.stringify(props, null, 2);
+        try {
+          instance = sillysplines(el, props);
+        } catch (err) {
+          errorEl.textContent = err.stack || String(err);
+        }
+      };
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        mountWidget();
+      });
+      form.addEventListener("input", (e) => {
+        if (e.target === autoRemount) return;
+        if (e.target === shinyEnabled) return syncShiny();
+        if (autoRemount.checked) mountWidget();
+      });
+      document.getElementById("destroy").addEventListener("click", () => {
+        destroy();
+        propsJson.textContent = "(destroyed)";
+      });
+      document.getElementById("reset").addEventListener("click", () => {
+        for (const [name, value] of Object.entries(defaults)) {
+          form.elements[name].value = value;
+        }
+        mountWidget();
+      });
+      document.getElementById("clear-log").addEventListener("click", () => {
+        logEl.textContent = "";
+      });
+
+      // Expose for poking at from the devtools console
+      window.sillysplines = sillysplines;
+      window.playground = { mount: mountWidget, destroy, get instance() { return instance; } };
+
+      mountWidget();
     </script>
   </body>
 </html>

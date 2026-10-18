@@ -7,8 +7,8 @@
 classify_boundary(data, boundary_coord, classes = c("Above", "Below"))
 }
 \arguments{
-\item{data}{A data frame containing at least two columns named 'x' and 'y'
-representing the coordinates of points to be classified.}
+\item{data}{A data frame or matrix containing at least two columns named
+'x' and 'y' representing the coordinates of points to be classified.}
 
 \item{boundary_coord}{A two-column matrix or data frame where the first
 column contains x-coordinates and the second column contains y-coordinates
@@ -20,8 +20,13 @@ Default is \code{c("Above", "Below")}. The first element is assigned to points
 above the boundary, the second to points below.}
 }
 \value{
-A character vector of the same length as the number of rows in
-\code{data}, containing class labels for each point.
+A list with two elements, each the same length as the number of
+rows in \code{data}:
+\describe{
+\item{preds}{Character vector of class labels for each point}
+\item{advantage}{Numeric vector of signed vertical distances from the
+boundary (\code{y - boundary_y}); positive values are above the boundary}
+}
 }
 \description{
 Classifies data points as being above or below a boundary defined by a set
@@ -35,7 +40,7 @@ interpolation. This means:
 \itemize{
 \item Between boundary points, linear interpolation is used
 \item For x-values outside the range of boundary coordinates, the boundary
-is extrapolated linearly using the slope at the nearest endpoint
+is held constant at the y-value of the nearest endpoint
 }
 
 Points exactly on the boundary (y == boundary_y) are classified as "Below"

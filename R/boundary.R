@@ -6,8 +6,8 @@
 #' the boundary's y-value at each x-coordinate in the data, then classifies
 #' points based on whether they lie above or below this boundary.
 #'
-#' @param data A data frame containing at least two columns named 'x' and 'y'
-#'   representing the coordinates of points to be classified.
+#' @param data A data frame or matrix containing at least two columns named
+#'   'x' and 'y' representing the coordinates of points to be classified.
 #' @param boundary_coord A two-column matrix or data frame where the first
 #'   column contains x-coordinates and the second column contains y-coordinates
 #'   defining the boundary line. Points should be ordered by x-coordinate for
@@ -16,8 +16,13 @@
 #'   Default is `c("Above", "Below")`. The first element is assigned to points
 #'   above the boundary, the second to points below.
 #'
-#' @return A character vector of the same length as the number of rows in
-#'   `data`, containing class labels for each point.
+#' @return A list with two elements, each the same length as the number of
+#'   rows in `data`:
+#'   \describe{
+#'     \item{preds}{Character vector of class labels for each point}
+#'     \item{advantage}{Numeric vector of signed vertical distances from the
+#'       boundary (`y - boundary_y`); positive values are above the boundary}
+#'   }
 #'
 #' @details
 #' The function uses `stats::approxfun()` with `rule = 2` for piecewise linear
@@ -25,7 +30,7 @@
 #' \itemize{
 #'   \item Between boundary points, linear interpolation is used
 #'   \item For x-values outside the range of boundary coordinates, the boundary
-#'         is extrapolated linearly using the slope at the nearest endpoint
+#'         is held constant at the y-value of the nearest endpoint
 #' }
 #'
 #' Points exactly on the boundary (y == boundary_y) are classified as "Below"
@@ -70,7 +75,7 @@ classify_boundary <- function(
     stop("'data' must be a data frame or matrix")
   }
 
-  if (!all(c("x", "y") %in% names(data))) {
+  if (!all(c("x", "y") %in% colnames(data))) {
     stop("'data' must contain columns named 'x' and 'y'")
   }
 
@@ -82,12 +87,14 @@ classify_boundary <- function(
     stop("'classes' must be a character vector of length 2")
   }
 
+  data <- as.data.frame(data)
+
   # Interpolate boundary y at each x
   # approxfun does piecewise linear interpolation
   boundary_fn <- stats::approxfun(
     x = boundary_coord[, 1],
     y = boundary_coord[, 2],
-    rule = 2 # extend linearly beyond boundary if needed
+    rule = 2 # hold the endpoint values constant beyond the boundary range
   )
 
   # Compute class: above the boundary == first class

@@ -9,13 +9,14 @@ trim_shape(data, r = 0.6)
 \arguments{
 \item{data}{A matrix or data frame with three columns (x, y, class).}
 
-\item{r}{Numeric; Correlation defining the shape, between -1, 1; default 0.6}
+\item{r}{Numeric; Correlation defining the shape, between -0.9 and 0.9; default 0.6}
 }
 \value{
-A data frame with three+n_vars columns, like:
+The rows of \code{data} that fall inside the elliptical region, with
+the same columns:
 \describe{
-\item{x}{Random uniform coordinate}
-\item{y}{Random uniform coordinate}
+\item{x}{x-coordinate}
+\item{y}{y-coordinate}
 \item{class}{Binary class label ("Above" or "Below")}
 }
 }

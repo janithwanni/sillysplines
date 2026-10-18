@@ -14,3 +14,4 @@
 ^CRAN-SUBMISSION$
 ^.*\.Rproj$
 ^\.Rproj\.user$
+^playground$

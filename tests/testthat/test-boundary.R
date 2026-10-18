@@ -67,7 +67,7 @@ test_that("classify_boundary extrapolates beyond boundary range", {
 
   result <- classify_boundary(data, boundary)
 
-  # Should extrapolate linearly for x = 0 and x = 6
+  # Boundary is held flat for x = 0 and x = 6
   expect_length(result$preds, nrow(data))
   expect_type(result$preds, "character")
 })
@@ -81,6 +81,24 @@ test_that("classify_boundary works with matrix input for boundary", {
 
   expect_length(result$preds, nrow(data))
   expect_type(result$preds, "character")
+})
+
+test_that("classify_boundary accepts a matrix for data", {
+  data <- cbind(x = c(1, 2, 3), y = c(1, 4, 2))
+  boundary <- data.frame(x = c(1, 3), y = c(2, 2))
+
+  result <- classify_boundary(data, boundary)
+
+  expect_equal(result$preds, c("Below", "Above", "Below"))
+})
+
+test_that("classify_boundary holds the boundary flat beyond its range", {
+  data <- data.frame(x = c(0, 6), y = c(2.1, 3.9))
+  boundary <- data.frame(x = c(1, 5), y = c(2, 4))
+
+  result <- classify_boundary(data, boundary)
+
+  expect_equal(result$advantage, c(0.1, -0.1))
 })
 
 test_that("classify_boundary handles single point data", {

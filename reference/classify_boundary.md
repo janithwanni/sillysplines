@@ -16,8 +16,8 @@ classify_boundary(data, boundary_coord, classes = c("Above", "Below"))
 
 - data:
 
-  A data frame containing at least two columns named 'x' and 'y'
-  representing the coordinates of points to be classified.
+  A data frame or matrix containing at least two columns named 'x' and
+  'y' representing the coordinates of points to be classified.
 
 - boundary_coord:
 
@@ -34,8 +34,17 @@ classify_boundary(data, boundary_coord, classes = c("Above", "Below"))
 
 ## Value
 
-A character vector of the same length as the number of rows in `data`,
-containing class labels for each point.
+A list with two elements, each the same length as the number of rows in
+`data`:
+
+- preds:
+
+  Character vector of class labels for each point
+
+- advantage:
+
+  Numeric vector of signed vertical distances from the boundary
+  (`y - boundary_y`); positive values are above the boundary
 
 ## Details
 
@@ -46,7 +55,7 @@ The function uses
 - Between boundary points, linear interpolation is used
 
 - For x-values outside the range of boundary coordinates, the boundary
-  is extrapolated linearly using the slope at the nearest endpoint
+  is held constant at the y-value of the nearest endpoint
 
 Points exactly on the boundary (y == boundary_y) are classified as
 "Below" (the second class).

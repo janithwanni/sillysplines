@@ -33,7 +33,28 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="1.0.1" id="sillysplines-101">sillysplines 1.0.1<a class="anchor" aria-label="anchor" href="#sillysplines-101"></a></h2>
+<h2 class="pkg-version" data-toc-text="development version" id="sillysplines-development-version">sillysplines (development version)<a class="anchor" aria-label="anchor" href="#sillysplines-development-version"></a></h2>
+<ul><li>Widget now works in Shiny and with several widgets on one page; each widget sends its boundary to <code>input$&lt;outputId&gt;_coords</code>
+</li>
+<li>Fixed drawing bugs: clicking near the line no longer corrupts the spline, points can no longer be dragged past their neighbours, and touch input works</li>
+<li>Shading outside the first/last point now matches how <code><a href="../reference/create_data.html">create_data()</a></code> extends the boundary</li>
+<li>
+<code><a href="../reference/create_data.html">create_data()</a></code> no longer returns an empty data frame when <code>gap</code> removes no points</li>
+<li>
+<code>create_data(type = "normal")</code> now respects <code>seed</code>
+</li>
+<li>
+<code><a href="../reference/create_data.html">create_data()</a></code> gains <code>xlim</code> and <code>ylim</code> to set the sampling region, and gives a clear error for an unknown <code>type</code>, a negative <code>gap</code>, or a flat boundary with no <code>ylim</code>
+</li>
+<li>
+<code><a href="../reference/add_noise_vars.html">add_noise_vars()</a></code> now works for <code>n_vars</code> of 0 or 1 and gains a <code>seed</code> argument</li>
+<li>
+<code><a href="../reference/classify_boundary.html">classify_boundary()</a></code> now accepts a matrix for <code>data</code>
+</li>
+<li>Corrected documentation of return values and of how the boundary is extended beyond its endpoints</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.0.1" id="sillysplines-101">sillysplines 1.0.1<a class="anchor" aria-label="anchor" href="#sillysplines-101"></a></h2><p class="text-muted">CRAN release: 2026-07-24</p>
 <ul><li>Added the capacity to make a gap between groups</li>
 <li>Added a function to generate additional noise variables</li>
 <li>Added a function to make predictors correlated</li>

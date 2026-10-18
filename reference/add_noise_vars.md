@@ -7,7 +7,7 @@ high-dimensions on a model fit, and explainers.
 ## Usage
 
 ``` r
-add_noise_vars(data, n_vars = 2)
+add_noise_vars(data, n_vars = 2, seed = NULL)
 ```
 
 ## Arguments
@@ -20,9 +20,15 @@ add_noise_vars(data, n_vars = 2)
 
   Integer; number of additional variables to generate.
 
+- seed:
+
+  Integer; Random seed used to generate the noise variables. Default
+  `NULL` uses the current random state.
+
 ## Value
 
-A data frame with three+n_vars columns, like:
+A data frame with three+n_vars columns. The noise variables come first,
+followed by the original x and y, e.g. for `n_vars = 2`:
 
 - x1:
 

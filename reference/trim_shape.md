@@ -16,19 +16,21 @@ trim_shape(data, r = 0.6)
 
 - r:
 
-  Numeric; Correlation defining the shape, between -1, 1; default 0.6
+  Numeric; Correlation defining the shape, between -0.9 and 0.9; default
+  0.6
 
 ## Value
 
-A data frame with three+n_vars columns, like:
+The rows of `data` that fall inside the elliptical region, with the same
+columns:
 
 - x:
 
-  Random uniform coordinate
+  x-coordinate
 
 - y:
 
-  Random uniform coordinate
+  y-coordinate
 
 - class:
 

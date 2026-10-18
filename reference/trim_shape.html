@@ -51,16 +51,17 @@
 
 
 <dt id="arg-r">r<a class="anchor" aria-label="anchor" href="#arg-r"></a></dt>
-<dd><p>Numeric; Correlation defining the shape, between -1, 1; default 0.6</p></dd>
+<dd><p>Numeric; Correlation defining the shape, between -0.9 and 0.9; default 0.6</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with three+n_vars columns, like:</p><dl><dt>x</dt>
-<dd><p>Random uniform coordinate</p></dd>
+    <p>The rows of <code>data</code> that fall inside the elliptical region, with
+the same columns:</p><dl><dt>x</dt>
+<dd><p>x-coordinate</p></dd>
 
 <dt>y</dt>
-<dd><p>Random uniform coordinate</p></dd>
+<dd><p>y-coordinate</p></dd>
 
 <dt>class</dt>
 <dd><p>Binary class label ("Above" or "Below")</p></dd>

@@ -1,10 +1,11 @@
 # Create a 2D Synthetic Dataset With Class Labels
 
-Generates a synthetic two-dimensional dataset using random uniform
-values. Each point is assigned a class label based on whether it lies
-above all coordinate thresholds provided. Coordinates can be supplied
-directly as a matrix/data frame or indirectly via a JSON file containing
-an array of coordinate pairs.
+Generates a synthetic two-dimensional dataset and labels each point by
+whether it lies above or below a piecewise linear boundary. The boundary
+coordinates can be supplied directly as a matrix/data frame or
+indirectly via a JSON file containing an array of coordinate pairs, such
+as the one downloaded from
+[`sillysplines()`](https://janithwanni.github.io/sillysplines/reference/sillysplines.md).
 
 ## Usage
 
@@ -13,10 +14,12 @@ create_data(
   coord_filepath = NULL,
   coord = NULL,
   n_samples = 10000,
-  type = "uniform",
+  type = c("uniform", "normal", "grid"),
   seed = 1835,
   gap = 0,
-  r = 0
+  r = 0,
+  xlim = NULL,
+  ylim = NULL
 )
 ```
 
@@ -29,17 +32,20 @@ create_data(
 
 - coord:
 
-  A matrix or data frame with two columns (x and y) specifying threshold
-  coordinates. Optional if `coord_filepath` is supplied.
+  A matrix or data frame with two columns (x and y) specifying the
+  boundary coordinates. Optional if `coord_filepath` is supplied.
 
 - n_samples:
 
-  Integer; number of synthetic 2D points to generate.
+  Integer; number of synthetic 2D points to generate. For
+  `type = "grid"` the result has `floor(sqrt(n_samples))^2` points, and
+  a positive `gap` removes points, so the result can have fewer rows
+  than `n_samples`.
 
 - type:
 
   String; How should the points be generated. Can be either 'uniform'
-  (default), 'normal', or 'grid'
+  (default), 'normal', or 'grid'.
 
 - seed:
 
@@ -47,12 +53,23 @@ create_data(
 
 - gap:
 
-  Numeric; Value close to 0 defining gap at the boundary, less than 0.2
+  Numeric; Value close to 0 defining gap at the boundary, between 0 and
+  0.2. Points whose vertical distance from the boundary is less than
+  `gap` are removed.
 
 - r:
 
   Numeric; Correlation for generating normal sample, between (-0.9,
   0.9), default 0.
+
+- xlim, ylim:
+
+  Numeric vectors of length 2 giving the range the points are generated
+  in. Default to the range of the boundary coordinates. Supply these
+  when the boundary does not span the region you want to sample, e.g.
+  `xlim = c(-1, 1), ylim = c(-1, 1)` for the full
+  [`sillysplines()`](https://janithwanni.github.io/sillysplines/reference/sillysplines.md)
+  canvas.
 
 ## Value
 
@@ -60,11 +77,11 @@ A data frame with three columns:
 
 - x:
 
-  Random uniform x-coordinate
+  x-coordinate
 
 - y:
 
-  Random uniform y-coordinate
+  y-coordinate
 
 - class:
 
@@ -72,11 +89,12 @@ A data frame with three columns:
 
 ## Details
 
-A point is labelled `class = 1` if it is above **all** coordinate
-thresholds such that: \$\$x \> coord\[,1\] \\ \text{and} \\ y \>
-coord\[,2\]\$\$
-
-Otherwise, the point is labelled `0`.
+Points are labelled using
+[`classify_boundary()`](https://janithwanni.github.io/sillysplines/reference/classify_boundary.md):
+a point is "Above" if its y-coordinate is greater than the boundary's
+y-value at the point's x-coordinate, and "Below" otherwise. Outside the
+x-range of the boundary coordinates the boundary is held flat at the
+nearest endpoint.
 
 ## Examples
 

@@ -5,7 +5,7 @@ This creates a simple htmlwidget to be used
 ## Usage
 
 ``` r
-sillysplines(width = 640, height = 640, elementId = "app")
+sillysplines(width = 640, height = 640, elementId = NULL)
 ```
 
 ## Arguments
@@ -20,7 +20,8 @@ sillysplines(width = 640, height = 640, elementId = "app")
 
 - elementId:
 
-  The id to be used for the container element
+  The id to be used for the container element. Ignored in Shiny, where
+  the output id is used instead.
 
 ## Value
 

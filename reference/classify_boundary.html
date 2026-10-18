@@ -56,8 +56,8 @@ points based on whether they lie above or below this boundary.</p>
 
 
 <dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>A data frame containing at least two columns named 'x' and 'y'
-representing the coordinates of points to be classified.</p></dd>
+<dd><p>A data frame or matrix containing at least two columns named
+'x' and 'y' representing the coordinates of points to be classified.</p></dd>
 
 
 <dt id="arg-boundary-coord">boundary_coord<a class="anchor" aria-label="anchor" href="#arg-boundary-coord"></a></dt>
@@ -75,15 +75,22 @@ above the boundary, the second to points below.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A character vector of the same length as the number of rows in
-<code>data</code>, containing class labels for each point.</p>
-    </div>
+    <p>A list with two elements, each the same length as the number of
+rows in <code>data</code>:</p><dl><dt>preds</dt>
+<dd><p>Character vector of class labels for each point</p></dd>
+
+<dt>advantage</dt>
+<dd><p>Numeric vector of signed vertical distances from the
+boundary (<code>y - boundary_y</code>); positive values are above the boundary</p></dd>
+
+
+</dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The function uses <code><a href="https://rdrr.io/r/stats/approxfun.html" class="external-link">stats::approxfun()</a></code> with <code>rule = 2</code> for piecewise linear
 interpolation. This means:</p><ul><li><p>Between boundary points, linear interpolation is used</p></li>
 <li><p>For x-values outside the range of boundary coordinates, the boundary
-is extrapolated linearly using the slope at the nearest endpoint</p></li>
+is held constant at the y-value of the nearest endpoint</p></li>
 </ul><p>Points exactly on the boundary (y == boundary_y) are classified as "Below"
 (the second class).</p>
     </div>

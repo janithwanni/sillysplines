@@ -21,10 +21,13 @@ classify_boundary(data, boundary_coord, classes = c("Above", "Below"))
 
 - boundary_coord:
 
-  A two-column matrix or data frame where the first column contains
-  x-coordinates and the second column contains y-coordinates defining
-  the boundary line. Points should be ordered by x-coordinate for proper
-  interpolation.
+  A two-column numeric matrix or data frame where the first column
+  contains x-coordinates and the second column contains y-coordinates
+  defining the boundary line. At least two points are required and their
+  x-coordinates must be distinct, because the boundary is a function of
+  x (a vertical segment cannot be represented). Points do not need to be
+  sorted; they are interpolated in increasing x order. Missing or
+  non-finite values are not allowed.
 
 - classes:
 
@@ -58,7 +61,13 @@ The function uses
   is held constant at the y-value of the nearest endpoint
 
 Points exactly on the boundary (y == boundary_y) are classified as
-"Below" (the second class).
+"Below" (the second class). Points with a missing x or y are labelled
+`NA`.
+
+`advantage` is a *vertical* distance (`y - boundary_y`), not a
+perpendicular distance. On a steep boundary the same `advantage`
+therefore corresponds to a narrower horizontal band than on a shallow
+one.
 
 ## See also
 

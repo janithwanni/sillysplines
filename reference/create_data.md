@@ -55,12 +55,14 @@ create_data(
 
   Numeric; Value close to 0 defining gap at the boundary, between 0 and
   0.2. Points whose vertical distance from the boundary is less than
-  `gap` are removed.
+  `gap` are removed. Because the distance is vertical, the same `gap`
+  removes a narrower band around a steep boundary than around a shallow
+  one.
 
 - r:
 
-  Numeric; Correlation for generating normal sample, between (-0.9,
-  0.9), default 0.
+  Numeric; Correlation for generating a normal sample, between -0.9 and
+  0.9 (inclusive), default 0. Ignored unless `type = "normal"`.
 
 - xlim, ylim:
 
@@ -95,6 +97,11 @@ a point is "Above" if its y-coordinate is greater than the boundary's
 y-value at the point's x-coordinate, and "Below" otherwise. Outside the
 x-range of the boundary coordinates the boundary is held flat at the
 nearest endpoint.
+
+The boundary coordinates are validated before sampling: they must be
+finite numbers with distinct x-coordinates. A JSON file may contain an
+array of pairs (`[[x, y], ...]`) or an array of objects
+(`[{"x": .., "y": ..}, ...]`).
 
 ## Examples
 

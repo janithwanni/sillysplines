@@ -14,11 +14,11 @@ You can install the development version of sillysplines from
 pak::pak("janithwanni/sillysplines")
 ```
 
-You can install the CRAN version by running
+You can install the released version from CRAN with:
 
 ``` r
 
-install.packages("pak")
+install.packages("sillysplines")
 ```
 
 ## Example

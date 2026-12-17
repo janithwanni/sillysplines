@@ -14,4 +14,4 @@
 - [`sillysplines()`](https://janithwanni.github.io/sillysplines/reference/sillysplines.md)
   : Create a box to draw silly spline
 - [`trim_shape()`](https://janithwanni.github.io/sillysplines/reference/trim_shape.md)
-  : Trim data to be have correlated predictors
+  : Trim data to have correlated predictors

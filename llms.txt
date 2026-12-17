@@ -14,11 +14,11 @@ You can install the development version of sillysplines from
 pak::pak("janithwanni/sillysplines")
 ```
 
-You can install the CRAN version by running
+You can install the released version from CRAN with:
 
 ``` r
 
-install.packages("pak")
+install.packages("sillysplines")
 ```
 
 ## Example
@@ -64,5 +64,11 @@ create_data(coord_filepath="<yourfilenamehere.json>", n_samples = 1000)
 - [`sillysplines()`](https://janithwanni.github.io/sillysplines/reference/sillysplines.md)
   : Create a box to draw silly spline
 - [`trim_shape()`](https://janithwanni.github.io/sillysplines/reference/trim_shape.md)
-  : Trim data to be have correlated predictors
+  : Trim data to have correlated predictors
 
+# Articles
+
+### Introduction
+
+- [Getting started with
+  sillysplines](https://janithwanni.github.io/sillysplines/articles/sillysplines.md):

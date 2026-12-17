@@ -7,7 +7,7 @@ high-dimensions on a model fit, and explainers.
 ## Usage
 
 ``` r
-add_noise_vars(data, n_vars = 2, seed = NULL)
+add_noise_vars(data, n_vars = 2, seed = NULL, lims = NULL)
 ```
 
 ## Arguments
@@ -25,30 +25,22 @@ add_noise_vars(data, n_vars = 2, seed = NULL)
   Integer; Random seed used to generate the noise variables. Default
   `NULL` uses the current random state.
 
+- lims:
+
+  Numeric vector of length 2 giving the range the noise variables are
+  drawn from. Defaults to the combined range of `x` and `y`; supply this
+  when `x` and `y` are on very different scales.
+
 ## Value
 
-A data frame with three+n_vars columns. The noise variables come first,
-followed by the original x and y, e.g. for `n_vars = 2`:
-
-- x1:
-
-  Random uniform coordinate
-
-- x2:
-
-  Random uniform coordinate
-
-- x3:
-
-  From the original data x
-
-- x4:
-
-  From the original data y
-
-- class:
-
-  Binary class label ("Above" or "Below")
+A data frame with `n_vars + 3` columns: the original `x`, `y` and
+`class` columns, plus `n_vars` noise columns `noise1`, `noise2`, ...
+inserted before `class`, e.g. for `n_vars = 2`: `x`, `y`, `noise1`,
+`noise2`, `class`. Column names from `data` are preserved, so the result
+can be passed straight to
+[`trim_shape()`](https://janithwanni.github.io/sillysplines/reference/trim_shape.md)
+or
+[`classify_boundary()`](https://janithwanni.github.io/sillysplines/reference/classify_boundary.md).
 
 ## Examples
 
@@ -62,11 +54,11 @@ df <- create_data(coord = coords, n_samples = 500, seed = 717)
 
 df <- add_noise_vars(df, 2)
 head(df)
-#>          x1        x2        x3        x4 class
-#> 1 0.2416616 0.3025888 0.5675952 0.5485005 Below
-#> 2 0.6165934 0.2354880 0.4260448 0.3920975 Below
-#> 3 0.5003837 0.3543644 0.4958921 0.3064470 Below
-#> 4 0.2797021 0.6955940 0.3227430 0.6808239 Above
-#> 5 0.2051673 0.2593534 0.3820237 0.5811095 Above
-#> 6 0.4335316 0.5574318 0.2340915 0.4497553 Above
+#>           x         y    noise1    noise2 class
+#> 1 0.5675952 0.5485005 0.2416616 0.3025888 Below
+#> 2 0.4260448 0.3920975 0.6165934 0.2354880 Below
+#> 3 0.4958921 0.3064470 0.5003837 0.3543644 Below
+#> 4 0.3227430 0.6808239 0.2797021 0.6955940 Above
+#> 5 0.3820237 0.5811095 0.2051673 0.2593534 Above
+#> 6 0.2340915 0.4497553 0.4335316 0.5574318 Above
 ```

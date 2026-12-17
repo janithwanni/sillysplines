@@ -8,7 +8,7 @@
 
 dependencies:
  - name: sillysplines
-   version: 0.0.1.9000
+   version: 1.1.0
    src: "htmlwidgets/sillysplines"
    script: "sillysplines.min.js"
    stylesheet: "sillysplines.min.css"

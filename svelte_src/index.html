@@ -83,9 +83,12 @@
         gap: 0.5rem;
         margin-top: 0.5rem;
       }
-      /* app.css gives buttons a dark background without a text colour */
       .row button {
+        background: #1a1a1a;
         color: white;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        cursor: pointer;
         padding: 0.45em 0.9em;
         font-size: 0.875rem;
       }
@@ -165,6 +168,10 @@
             Fake Shiny present
             <input type="checkbox" id="shiny-enabled" checked />
           </label>
+          <label>
+            Legacy Shiny inputs
+            <input type="checkbox" name="legacyInputs" />
+          </label>
           <div class="row">
             <button type="submit">Remount</button>
             <button type="button" class="secondary" id="destroy">Destroy</button>
@@ -219,6 +226,7 @@
         "upperRegionOpacity",
         "lowerRegionOpacity",
       ]);
+      const booleanProps = new Set(["legacyInputs"]);
 
       // Stand-in for the Shiny JS API so the widget's events can be inspected
       const fakeShiny = {
@@ -243,6 +251,10 @@
         const props = {};
         for (const el of form.elements) {
           if (!el.name) continue;
+          if (booleanProps.has(el.name)) {
+            props[el.name] = el.checked;
+            continue;
+          }
           props[el.name] = numericProps.has(el.name) ? Number(el.value) : el.value;
         }
         return props;
@@ -287,7 +299,9 @@
       });
       document.getElementById("reset").addEventListener("click", () => {
         for (const [name, value] of Object.entries(defaults)) {
-          form.elements[name].value = value;
+          const el = form.elements[name];
+          if (el.type === "checkbox") el.checked = false;
+          else el.value = value;
         }
         mountWidget();
       });

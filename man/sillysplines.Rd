@@ -4,7 +4,7 @@
 \alias{sillysplines}
 \title{Create a box to draw silly spline}
 \usage{
-sillysplines(width = 640, height = 640, elementId = NULL)
+sillysplines(width = 640, height = 640, elementId = NULL, legacyInputs = FALSE)
 }
 \arguments{
 \item{width}{width of container in pixels}
@@ -13,6 +13,13 @@ sillysplines(width = 640, height = 640, elementId = NULL)
 
 \item{elementId}{The id to be used for the container element. Ignored in
 Shiny, where the output id is used instead.}
+
+\item{legacyInputs}{Logical; also send the coordinates to the legacy,
+globally named Shiny inputs \code{svelte_data} and \code{app-primary-svelte_data}.
+Only use this if existing code relies on those names: they are shared by
+every widget on the page, so with several widgets the last one to change
+wins. The default \code{FALSE} writes only the widget-specific input
+\verb{<outputId>_coords}, which is the recommended interface.}
 }
 \value{
 Returns an \code{htmlWidget} to be used within an HTML document

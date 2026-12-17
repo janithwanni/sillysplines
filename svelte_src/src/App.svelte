@@ -9,6 +9,10 @@ let {
   upperRegionOpacity = 0.5,
   lowerRegionColor = "lightcoral",
   lowerRegionOpacity = 0.5,
+  // Write the legacy, globally named Shiny inputs as well. Off by default:
+  // those names are shared by every widget on the page, so the last widget to
+  // change wins.
+  legacyInputs = false,
 } = $props();
 
 // width/height may arrive as CSS strings (e.g. "100%") from R; the SVG
@@ -63,21 +67,29 @@ const translateCoords = function() {
 }
 
 const sendToShiny = function() {
-  if (typeof Shiny === "undefined" || !Shiny.setInputValue) return;
+  // `Shiny` is provided by the host page, not by this bundle
+  const shiny = globalThis.Shiny;
+  if (!shiny || typeof shiny.setInputValue !== "function") return;
   const coords = JSON.stringify(translateCoords());
   if (inputId) {
-    Shiny.setInputValue(`${inputId}_coords`, coords, { priority: "event" });
+    shiny.setInputValue(`${inputId}_coords`, coords, { priority: "event" });
   }
-  // Legacy input names, kept for existing apps
-  Shiny.setInputValue("svelte_data", coords, { priority: "event" });
-  Shiny.setInputValue("app-primary-svelte_data", coords, { priority: "event" });
+  if (legacyInputs) {
+    // Legacy input names, only for existing apps (see the prop docs)
+    shiny.setInputValue("svelte_data", coords, { priority: "event" });
+    shiny.setInputValue("app-primary-svelte_data", coords, { priority: "event" });
+  }
 }
 
+// Returns null when the SVG has no layout (e.g. it is hidden in an inactive
+// tab or a collapsed panel), where getScreenCTM() gives null
 const toSvgCoords = function(e) {
+  const ctm = svg.getScreenCTM();
+  if (!ctm) return null;
   const pt = svg.createSVGPoint();
   pt.x = e.clientX;
   pt.y = e.clientY;
-  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const p = pt.matrixTransform(ctm.inverse());
   return {x: clamp(p.x, 0, W), y: clamp(p.y, 0, H)};
 }
 
@@ -91,6 +103,7 @@ const xBounds = function(i) {
 const onPointerDown = function(e) {
   if (e.button !== 0) return;
   const p = toSvgCoords(e);
+  if (!p) return;
   const index = e.target.dataset?.index;
 
   if (index !== undefined) {
@@ -114,9 +127,31 @@ const onPointerDown = function(e) {
 const onPointerMove = function(e) {
   if (!dragging) return;
   const p = toSvgCoords(e);
+  if (!p) return;
   const [lo, hi] = xBounds(points.indexOf(dragging));
+  // Neighbours can end up MIN_GAP apart, leaving no room to move
+  if (lo > hi) return;
   dragging.x = clamp(p.x, lo, hi);
   dragging.y = p.y;
+}
+
+// Arrow keys nudge the selected point (Shift moves 10 units), so the editor
+// is usable without a pointer
+const onKeyDown = function(e) {
+  if (!selected) return;
+  const step = e.shiftKey ? 10 : 1;
+  const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+  const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+  if (dx === 0 && dy === 0) return;
+
+  const i = points.indexOf(selected);
+  if (i === -1) return;
+
+  e.preventDefault();
+  const [lo, hi] = xBounds(i);
+  if (lo <= hi) selected.x = clamp(selected.x + dx, lo, hi);
+  selected.y = clamp(selected.y + dy, 0, H);
+  sendToShiny();
 }
 
 const onPointerUp = function(e) {
@@ -143,17 +178,23 @@ const handleDownload = function() {
 
 </script>
 
-<div style={`border: 1px solid black; width: 100%; aspect-ratio: ${W}/${H}`}>
+<div style="border: 1px solid black; width: 100%; height: 100%">
+  <!-- The canvas is an interactive drawing surface: role=application plus
+       focus and arrow-key support is intentional -->
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <svg
     bind:this={svg}
     viewBox={`0 0 ${W} ${H}`}
     style="display: block; width: 100%; height: 100%; touch-action: none"
     role="application"
-    aria-label="Decision boundary editor"
+    tabindex="0"
+    aria-label="Decision boundary editor: drag the markers to move points, click on the canvas to add a point, or focus the canvas and use the arrow keys to move the selected point (hold Shift for larger steps)"
     onpointerdown={onPointerDown}
     onpointermove={onPointerMove}
     onpointerup={onPointerUp}
     onpointercancel={onPointerUp}
+    onkeydown={onKeyDown}
   >
     <rect width={W} height={H} fill="transparent" />
     <polygon class="passive" points={upperPolygon} fill={upperRegionColor} opacity={upperRegionOpacity} />

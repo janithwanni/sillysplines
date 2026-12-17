@@ -12,8 +12,8 @@
 #' @param quoted Is \code{expr} a quoted expression (with \code{quote()})? This
 #'   is useful if you want to save an expression in a variable.
 #'
-#' @return Returns an `htmlwidgets::shinyWidgetOutput` to be used within the UI
-#' of a shiny app.
+#' @return `sillysplinesOutput()` returns an `htmlwidgets::shinyWidgetOutput`
+#'   to be used within the UI of a shiny app.
 #'
 #' @rdname sillysplines-shiny
 #'
@@ -47,8 +47,9 @@ sillysplinesOutput <- function(outputId, width = '100%', height = '400px') {
 #' @param quoted Is \code{expr} a quoted expression (with \code{quote()})? This
 #'   is useful if you want to save an expression in a variable.
 #'
-#'  @return Returns a `htmlwidgets::shinyRenderWidget` to be used in the server section
-#'  of a shiny app to connect the `sillysplinesOutput` defined above.
+#' @return `renderSillysplines()` returns a
+#'   `htmlwidgets::shinyRenderWidget` to be used in the server section of a
+#'   shiny app to connect the `sillysplinesOutput` defined above.
 #'
 #' @rdname sillysplines-shiny
 #' @export

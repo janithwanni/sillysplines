@@ -10,10 +10,13 @@ classify_boundary(data, boundary_coord, classes = c("Above", "Below"))
 \item{data}{A data frame or matrix containing at least two columns named
 'x' and 'y' representing the coordinates of points to be classified.}
 
-\item{boundary_coord}{A two-column matrix or data frame where the first
-column contains x-coordinates and the second column contains y-coordinates
-defining the boundary line. Points should be ordered by x-coordinate for
-proper interpolation.}
+\item{boundary_coord}{A two-column numeric matrix or data frame where the
+first column contains x-coordinates and the second column contains
+y-coordinates defining the boundary line. At least two points are required
+and their x-coordinates must be distinct, because the boundary is a
+function of x (a vertical segment cannot be represented). Points do not
+need to be sorted; they are interpolated in increasing x order. Missing or
+non-finite values are not allowed.}
 
 \item{classes}{A character vector of length 2 specifying the class labels.
 Default is \code{c("Above", "Below")}. The first element is assigned to points
@@ -44,7 +47,11 @@ is held constant at the y-value of the nearest endpoint
 }
 
 Points exactly on the boundary (y == boundary_y) are classified as "Below"
-(the second class).
+(the second class). Points with a missing x or y are labelled \code{NA}.
+
+\code{advantage} is a \emph{vertical} distance (\code{y - boundary_y}), not a perpendicular
+distance. On a steep boundary the same \code{advantage} therefore corresponds to
+a narrower horizontal band than on a shallow one.
 }
 \examples{
 # Create sample data

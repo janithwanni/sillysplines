@@ -4,7 +4,7 @@
 \alias{add_noise_vars}
 \title{Add noise variables to create high-dimensional data}
 \usage{
-add_noise_vars(data, n_vars = 2, seed = NULL)
+add_noise_vars(data, n_vars = 2, seed = NULL, lims = NULL)
 }
 \arguments{
 \item{data}{A matrix or data frame with three columns (x, y, class).}
@@ -13,17 +13,17 @@ add_noise_vars(data, n_vars = 2, seed = NULL)
 
 \item{seed}{Integer; Random seed used to generate the noise variables.
 Default \code{NULL} uses the current random state.}
+
+\item{lims}{Numeric vector of length 2 giving the range the noise variables
+are drawn from. Defaults to the combined range of \code{x} and \code{y}; supply this
+when \code{x} and \code{y} are on very different scales.}
 }
 \value{
-A data frame with three+n_vars columns. The noise variables come
-first, followed by the original x and y, e.g. for \code{n_vars = 2}:
-\describe{
-\item{x1}{Random uniform coordinate}
-\item{x2}{Random uniform coordinate}
-\item{x3}{From the original data x}
-\item{x4}{From the original data y}
-\item{class}{Binary class label ("Above" or "Below")}
-}
+A data frame with \code{n_vars + 3} columns: the original \code{x}, \code{y} and
+\code{class} columns, plus \code{n_vars} noise columns \code{noise1}, \code{noise2}, ...
+inserted before \code{class}, e.g. for \code{n_vars = 2}: \code{x}, \code{y}, \code{noise1},
+\code{noise2}, \code{class}. Column names from \code{data} are preserved, so the result
+can be passed straight to \code{\link[=trim_shape]{trim_shape()}} or \code{\link[=classify_boundary]{classify_boundary()}}.
 }
 \description{
 This function generates samples from a uniform distribution to be

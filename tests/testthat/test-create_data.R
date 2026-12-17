@@ -11,7 +11,7 @@ describe("create_data() with piecewise decision boundary", {
     expect_equal(nrow(df), 50)
   })
 
-  it("assigns class = 1 when above boundary and 0 otherwise", {
+  it("assigns class = \"Above\" when above the boundary and \"Below\" otherwise", {
     coords <- matrix(
       c(
         0.0,
@@ -146,14 +146,27 @@ describe("add_noise_vars()", {
   coords <- matrix(c(0, 0, 1, 1), ncol = 2, byrow = TRUE)
   df <- create_data(coord = coords, n_samples = 20)
 
-  it("adds the requested number of noise variables before x and y", {
+  it("adds the requested number of noise variables before class", {
     for (n_vars in 0:3) {
       out <- add_noise_vars(df, n_vars)
-      expect_named(out, c(paste0("x", seq_len(n_vars + 2)), "class"))
-      expect_equal(out[[n_vars + 1]], df$x)
-      expect_equal(out[[n_vars + 2]], df$y)
+      noise_names <- if (n_vars > 0) paste0("noise", seq_len(n_vars))
+      expect_named(out, c("x", "y", noise_names, "class"))
+      expect_equal(out$x, df$x)
+      expect_equal(out$y, df$y)
       expect_equal(out$class, df$class)
     }
+  })
+
+  it("keeps the original column names so results stay composable", {
+    out <- add_noise_vars(df, 2)
+    expect_named(trim_shape(out), names(out))
+    expect_length(classify_boundary(out, coords)$preds, nrow(out))
+  })
+
+  it("draws noise from lims when supplied", {
+    out <- add_noise_vars(df, 2, seed = 1, lims = c(10, 20))
+    expect_true(all(out$noise1 >= 10 & out$noise1 <= 20))
+    expect_true(all(out$noise2 >= 10 & out$noise2 <= 20))
   })
 
   it("is reproducible when a seed is given", {
@@ -164,6 +177,10 @@ describe("add_noise_vars()", {
     expect_error(add_noise_vars(df[, c("x", "y")]), "class")
     expect_error(add_noise_vars(df, -1))
     expect_error(add_noise_vars(df, 1.5))
+    expect_error(add_noise_vars(df, NA))
+    expect_error(add_noise_vars(df, Inf))
+    expect_error(add_noise_vars(df, 2, lims = c(1, NA)))
+    expect_error(add_noise_vars(df, 2, lims = c(1, 1)))
   })
 })
 
@@ -180,5 +197,32 @@ describe("trim_shape()", {
 
   it("rejects correlations outside (-0.9, 0.9)", {
     expect_error(trim_shape(df, r = 0.95), "between -0.9 and 0.9")
+    expect_error(trim_shape(df, r = NA), "between -0.9 and 0.9")
+  })
+
+  it("honours the cutoff argument", {
+    tight <- trim_shape(df, cutoff = 1)
+    loose <- trim_shape(df, cutoff = 10)
+    expect_lt(nrow(tight), nrow(loose))
+    expect_error(trim_shape(df, cutoff = 0), "cutoff")
+    expect_error(trim_shape(df, cutoff = NA), "cutoff")
+  })
+
+  it("never returns rows with missing or non-finite coordinates", {
+    df_na <- df
+    df_na$x[1] <- NA
+    df_na$y[2] <- NA
+    out <- trim_shape(df_na)
+    expect_false(anyNA(out$x))
+    expect_false(anyNA(out$y))
+    expect_false(anyNA(out$class))
+    expect_equal(nrow(out), nrow(trim_shape(df)) - 2)
+  })
+
+  it("rejects data without variation", {
+    flat <- data.frame(x = rep(0.5, 5), y = c(0.1, 0.2, 0.3, 0.4, 0.5),
+                       class = rep("Above", 5))
+    expect_error(trim_shape(flat), "non-zero variance")
+    expect_error(trim_shape(df[1, , drop = FALSE]), "at least two rows")
   })
 })

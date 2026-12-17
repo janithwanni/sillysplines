@@ -193,13 +193,92 @@ test_that("classify_boundary handles NA values appropriately", {
 test_that("classify_boundary works with descending x coordinates in boundary", {
   data <- data.frame(x = c(1, 2, 3), y = c(1, 3, 2))
 
-  # Boundary with descending x - this may cause unexpected behavior
-  # but we test that it doesn't crash
-  boundary <- data.frame(x = c(3, 2, 1), y = c(4, 3, 2))
+  # A descending boundary is sorted internally, so it must give the same
+  # answer as the equivalent ascending boundary
+  descending <- data.frame(x = c(3, 2, 1), y = c(4, 3, 2))
+  ascending <- data.frame(x = c(1, 2, 3), y = c(2, 3, 4))
 
-  # This should run without error, though results may not be as expected
-  # due to how approxfun handles non-sorted x values
-  expect_no_error(classify_boundary(data, boundary))
+  expect_equal(
+    classify_boundary(data, descending),
+    classify_boundary(data, ascending)
+  )
+
+  # Boundary is y = 2 + x - 1 at x = 1 and x = 3 (held flat outside), so
+  # boundary_y is 2, 3, 4 and advantage is -1, 0, -2
+  result <- classify_boundary(data, ascending)
+  expect_identical(result$preds, c("Below", "Below", "Below"))
+  expect_equal(result$advantage, c(-1, 0, -2))
+})
+
+test_that("classify_boundary rejects duplicate boundary x-coordinates", {
+  data <- data.frame(x = c(1, 2), y = c(3, 4))
+  boundary <- data.frame(x = c(1, 1, 3), y = c(2, 2.5, 4))
+
+  expect_error(
+    classify_boundary(data, boundary),
+    "x-coordinates must be distinct"
+  )
+})
+
+test_that("classify_boundary rejects a boundary with fewer than two points", {
+  data <- data.frame(x = c(1, 2), y = c(3, 4))
+
+  expect_error(
+    classify_boundary(data, data.frame(x = 1, y = 2)),
+    "at least two points"
+  )
+})
+
+test_that("classify_boundary rejects non-numeric and non-finite boundaries", {
+  data <- data.frame(x = c(1, 2), y = c(3, 4))
+
+  expect_error(
+    classify_boundary(data, data.frame(x = c("1", "3"), y = c(2, 4))),
+    "must be numeric"
+  )
+
+  expect_error(
+    classify_boundary(data, data.frame(x = c(1, NA), y = c(2, 4))),
+    "missing or non-finite"
+  )
+
+  expect_error(
+    classify_boundary(data, data.frame(x = c(1, Inf), y = c(2, 4))),
+    "missing or non-finite"
+  )
+
+  expect_error(
+    classify_boundary(
+      data.frame(x = c("a", "b"), y = c(1, 2)),
+      data.frame(x = c(1, 3), y = c(2, 4))
+    ),
+    "must be numeric"
+  )
+})
+
+test_that("classify_boundary requires character class labels", {
+  data <- data.frame(x = c(1, 2), y = c(3, 4))
+  boundary <- data.frame(x = c(1, 3), y = c(2, 4))
+
+  expect_error(
+    classify_boundary(data, boundary, classes = c(1, 2)),
+    "'classes' must be a character vector of length 2"
+  )
+
+  expect_error(
+    classify_boundary(data, boundary, classes = c("Above", NA)),
+    "'classes' must be a character vector of length 2"
+  )
+})
+
+test_that("classify_boundary returns a character vector for empty data", {
+  boundary <- data.frame(x = c(1, 3), y = c(2, 4))
+  empty <- data.frame(x = numeric(0), y = numeric(0))
+
+  result <- classify_boundary(empty, boundary)
+
+  expect_identical(result$preds, character(0))
+  expect_identical(result$advantage, numeric(0))
 })
 
 test_that("classify_boundary preserves order of input data", {

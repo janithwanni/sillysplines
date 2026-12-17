@@ -2,26 +2,29 @@
 % Please edit documentation in R/data.R
 \name{trim_shape}
 \alias{trim_shape}
-\title{Trim data to be have correlated predictors}
+\title{Trim data to have correlated predictors}
 \usage{
-trim_shape(data, r = 0.6)
+trim_shape(data, r = 0.6, cutoff = 4)
 }
 \arguments{
-\item{data}{A matrix or data frame with three columns (x, y, class).}
+\item{data}{A matrix or data frame with columns named \code{x} and \code{y} (and
+optionally \code{class}).}
 
-\item{r}{Numeric; Correlation defining the shape, between -0.9 and 0.9; default 0.6}
+\item{r}{Numeric; Correlation defining the shape of the ellipse, between
+-0.9 and 0.9 inclusive; default 0.6.}
+
+\item{cutoff}{Numeric; Squared Mahalanobis distance threshold. Rows closer
+than \code{cutoff} to the centre are kept. The default \code{4} keeps about 86\% of
+bivariate normal data (chi-square with 2 degrees of freedom).}
 }
 \value{
-The rows of \code{data} that fall inside the elliptical region, with
-the same columns:
-\describe{
-\item{x}{x-coordinate}
-\item{y}{y-coordinate}
-\item{class}{Binary class label ("Above" or "Below")}
-}
+The rows of \code{data} that fall inside the elliptical region, with the
+same columns and the original row names. Rows with missing or non-finite
+\code{x} or \code{y} are removed.
 }
 \description{
-This function removes points outside of a elliptical region
+This function removes points outside of an elliptical region, so that \code{x}
+and \code{y} are correlated by approximately \code{r}.
 }
 \examples{
 

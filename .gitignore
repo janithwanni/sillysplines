@@ -6,3 +6,5 @@ dooing.json
 playground/*.html
 playground/*_files
 playground/.quarto
+svelte_src/dist
+/.DS_Store

@@ -1,0 +1,439 @@
+---
+title: "Getting started with sillysplines"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with sillysplines}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 4.2,
+  out.width = "100%",
+  dpi = 96
+)
+
+# Small plotting helpers used throughout this vignette
+above_col <- "#3b6ea5"
+below_col <- "#d1663a"
+
+plot_boundary <- function(coord, col = "black", lwd = 2, lty = 1) {
+  lines(coord[, 1], coord[, 2], col = col, lwd = lwd, lty = lty)
+}
+
+plot_points <- function(df, alpha = 0.6) {
+  cols <- ifelse(df$class == "Above", above_col, below_col)
+  plot(df$x, df$y,
+    pch = 19, cex = 0.45,
+    col = adjustcolor(cols, alpha),
+    xlab = "x", ylab = "y", las = 1
+  )
+}
+```
+
+# What this package does
+
+`sillysplines` generates two-dimensional classification data whose decision
+boundary is a **linear spline** that you draw yourself, instead of one implied
+by a formula like $y = x^2$ or $x + y > 0$. This is useful when you want to
+study how a model behaves around a boundary whose shape you control
+completely: how many splits a tree needs to approximate it, how a smoother
+smears a sharp corner, or what happens when the classes overlap by a known
+amount.
+
+The package has two halves:
+
+* an **HTML widget** (`sillysplines()`) for drawing the boundary and exporting
+  it as JSON, and
+* a set of **R functions** that turn those coordinates into a labelled data
+  frame: `create_data()`, `classify_boundary()`, `add_noise_vars()` and
+  `trim_shape()`.
+
+```{r library}
+library(sillysplines)
+```
+
+# Step 1: draw a boundary
+
+`sillysplines()` opens a drawing surface. It starts from a six-point boundary;
+click anywhere on the canvas to insert a point, drag the markers to move them,
+and click *Download boundary* to save the coordinates as `coords.json`.
+
+```{r widget, eval = knitr::is_html_output(), fig.height = 6, out.width = "100%"}
+sillysplines(width = 700, height = 600)
+```
+
+The canvas is also keyboard accessible: click a marker (or tab to the canvas),
+then use the arrow keys to nudge the selected point, and hold `Shift` for
+larger steps. Neighbouring points stay in order while you drag, so the spline
+never folds back on itself.
+
+The exported file is a plain JSON array of `[x, y]` pairs, in canvas pixels:
+
+```json
+[[0, 640], [36, 440], [185, 440], [310, 280], [480, 480], [640, 0]]
+```
+
+`create_data()` also accepts an array of objects (`[{"x": 0, "y": 640}, ...]`)
+and reads the file with `jsonlite::fromJSON()`, so either shape works. You do
+not need the widget at all if you already know the coordinates; pass them
+directly with `coord =`.
+
+```{r coord}
+# A boundary with three vertices: flat, then rising
+coords <- matrix(
+  c(
+    0.0, 0.2,
+    0.5, 0.2,
+    1.0, 0.8
+  ),
+  ncol = 2, byrow = TRUE
+)
+
+dim(coords)
+```
+
+Coordinates must have **distinct x values**: a boundary is a function of `x`,
+so a perfectly vertical segment cannot be represented (`create_data()` and
+`classify_boundary()` both say so explicitly rather than producing nonsense).
+
+# Step 2: generate a dataset
+
+`create_data()` samples points in the box given by `xlim`/`ylim` (by default
+the range of the boundary coordinates), then labels each point by comparing it
+to the spline.
+
+```{r create}
+df <- create_data(coord = coords, n_samples = 2000, seed = 2024)
+head(df)
+table(df$class)
+```
+
+```{r plot-create}
+plot_points(df)
+plot_boundary(coords)
+```
+
+## Sampling schemes
+
+`type` chooses how the points are laid out:
+
+* `"uniform"` (the default) draws `x` and `y` independently from uniform
+  distributions over the sampling box,
+* `"normal"` draws from a bivariate normal distribution, then min-max rescales
+  each margin onto the sampling box so the result still fills your region.
+  `r` sets the correlation (default `0`, allowed range $-0.9$ to $0.9$), and
+* `"grid"` produces a regular lattice of about `n_samples` points, which is
+  handy for drawing decision surfaces.
+
+```{r types, fig.height = 3.4}
+par(mfrow = c(1, 2), mar = c(4, 4, 1, 1))
+
+normal_df <- create_data(coord = coords, n_samples = 2000, type = "normal", r = 0.7)
+plot_points(normal_df)
+plot_boundary(coords)
+title("type = 'normal', r = 0.7")
+
+grid_df <- create_data(coord = coords, n_samples = 900, type = "grid")
+plot_points(grid_df, alpha = 0.4)
+plot_boundary(coords)
+title("type = 'grid'")
+```
+
+Every scheme is reproducible: pass `seed` to get the same data frame back
+(`seed = 1835` by default, `type = "normal"` included).
+
+## Overlapping classes: `gap`
+
+Real data is rarely perfectly separable. `gap` removes every point whose
+**vertical** distance from the boundary is smaller than `gap`, which thins out
+a band along the boundary. Because a linear spline can have steep and shallow
+segments, the same `gap` leaves a visibly wider band next to a shallow segment
+than next to a steep one.
+
+```{r gap, fig.height = 3.6}
+par(mfrow = c(1, 2), mar = c(4, 4, 1, 1))
+
+full <- create_data(coord = coords, n_samples = 3000, seed = 77)
+plot_points(full)
+plot_boundary(coords)
+title("gap = 0")
+
+gapped <- create_data(coord = coords, n_samples = 3000, seed = 77, gap = 0.08)
+plot_points(gapped)
+plot_boundary(coords)
+title("gap = 0.08")
+```
+
+`gap` must be between `0` and `0.2`, which keeps the data on the same scale as
+the widget's output: the canvas is rescaled to $[-1, 1]^2$ when coordinates are
+exported.
+
+## Changing the sampling region
+
+By default points are sampled only where the boundary spans. Pass `xlim` and
+`ylim` to sample a wider (or narrower) box; outside the x-range of the
+boundary the spline is held flat at its nearest endpoint, exactly as it is
+drawn in the widget.
+
+```{r lims, fig.height = 3.8}
+par(mfrow = c(1, 1))
+
+wide <- create_data(
+  coord = coords, n_samples = 2000, seed = 5,
+  xlim = c(0, 2), ylim = c(-0.5, 1.2)
+)
+plot_points(wide)
+plot_boundary(coords, lty = 2)
+segments(1, 0.8, 2, 0.8, lty = 2, lwd = 2)
+```
+
+Reversed limits (`xlim = c(1, 0)`) are accepted and normalised. A flat
+boundary needs `ylim`: if the sampling region has zero height, `create_data()`
+stops with a message telling you so.
+
+# Step 3: label other data
+
+`classify_boundary()` is the labelling rule behind `create_data()`, exposed so
+you can label new points, or compare a model's predictions with the truth.
+
+It returns two vectors:
+
+* `preds`: `"Above"` or `"Below"` (or your own `classes`), and
+* `advantage`: the signed **vertical** distance from the boundary, positive
+  above and negative below.
+
+```{r classify}
+new_points <- data.frame(
+  x = c(0.2, 0.2, 0.8, 0.8, 0.9),
+  y = c(0.1, 0.5, 0.5, 0.9, 0.0)
+)
+
+classify_boundary(new_points, coords)
+```
+
+`advantage` is handy for diagnostics: it tells you how far a point sits from
+the boundary, which is a natural difficulty measure. Note that for a steep
+segment it changes much faster with `x` than for a shallow one, and points
+whose `x` is outside the boundary's range are compared against the flat
+extension.
+
+A realistic use is to see how a flexible model approximates the drawn shape:
+
+```{r compare, fig.height = 4}
+par(mfrow = c(1, 1))
+
+train <- create_data(coord = coords, n_samples = 1000, seed = 11)
+
+fit <- glm(class == "Above" ~ x + y, data = train, family = binomial)
+train$predicted <- ifelse(
+  predict(fit, type = "response") > 0.5, "Above", "Below"
+)
+
+mean(train$predicted == train$class)
+
+plot(train$x, train$y,
+  pch = 19, cex = 0.45,
+  col = ifelse(train$predicted == train$class,
+    adjustcolor("grey30", 0.7),
+    "red"
+  ),
+  xlab = "x", ylab = "y", las = 1
+)
+plot_boundary(coords)
+title("A linear model cannot follow a bend (red = misclassified)")
+```
+
+You can also pass a matrix of coordinates as `data`; both arguments accept
+matrices and data frames with two columns, and columns must be named `x` and
+`y` when the input is a data frame.
+
+# Extra variables and correlated predictors
+
+Real datasets are rarely two-dimensional and perfectly clean, so the package
+ships two post-processing helpers.
+
+## `add_noise_vars()`: add irrelevant columns
+
+`add_noise_vars()` appends uniform noise columns (`noise1`, `noise2`, ...)
+that carry no information, which is how you test whether a model or an
+explainer copes with high dimensions.
+
+```{r noise}
+wide_df <- add_noise_vars(df, n_vars = 3, seed = 4)
+head(wide_df)
+```
+
+The column order is `x`, `y`, `noise1`, ..., `class`, so the output can be
+passed straight back into `trim_shape()` or `classify_boundary()`. Use `lims`
+to control the range the noise is drawn from; it defaults to the combined
+range of `x` and `y`, which is wrong when the two are on very different
+scales:
+
+```{r noise-lims}
+noisy <- add_noise_vars(df, n_vars = 2, seed = 4, lims = c(0, 10))
+summary(noisy[c("noise1", "noise2")])
+```
+
+## `trim_shape()`: make `x` and `y` correlated
+
+`trim_shape()` keeps only the points inside an ellipse, which turns a square
+cloud into a correlated one. `r` sets the target correlation and `cutoff` sets
+how much data to keep.
+
+```{r trim, fig.height = 3.6}
+par(mfrow = c(1, 2), mar = c(4, 4, 1, 1))
+
+trimmed <- trim_shape(df, r = 0.8, cutoff = 4)
+
+plot_points(df)
+title("before")
+
+plot_points(trimmed)
+title("after trim_shape(r = 0.8, cutoff = 4)")
+```
+
+```{r trim-corr}
+round(c(before = cor(df$x, df$y), after = cor(trimmed$x, trimmed$y)), 2)
+```
+
+`cutoff` is a squared Mahalanobis distance, so the default `4` keeps roughly
+86% of bivariate normal data (a chi-square with two degrees of freedom).
+Lower it to keep fewer points and a tighter ellipse. Rows with missing
+coordinates are dropped, and a constant column is an error rather than a
+silent all-`NA` result. Row names are preserved.
+
+Because `add_noise_vars()` no longer renames the columns, the two helpers
+compose in either order:
+
+```{r compose}
+trim_shape(add_noise_vars(df, n_vars = 2, seed = 4), r = 0.5)[1:3, ]
+```
+
+# Using the widget in Shiny
+
+In Shiny the widget is created with `sillysplinesOutput()` and
+`renderSillysplines()`. The drawn boundary arrives as a JSON string in
+`input$<outputId>_coords`, which `jsonlite::fromJSON()` turns into the matrix
+`create_data()` wants:
+
+```{r shiny, eval = FALSE}
+library(shiny)
+library(jsonlite)
+
+ui <- fluidPage(
+  sillysplinesOutput("boundary", height = "480px"),
+  numericInput("n", "Number of points", 500, min = 1),
+  plotOutput("plot")
+)
+
+server <- function(input, output, session) {
+  output$boundary <- renderSillysplines(sillysplines())
+
+  data <- reactive({
+    req(input$boundary_coords)
+    create_data(coord = fromJSON(input$boundary_coords), n_samples = input$n)
+  })
+
+  output$plot <- renderPlot({
+    d <- data()
+    plot(d$x, d$y, col = ifelse(d$class == "Above", "#3b6ea5", "#d1663a"))
+  })
+}
+
+shinyApp(ui, server)
+```
+
+Each widget on a page writes to its own `<outputId>_coords` input, so several
+widgets can coexist. Earlier versions of the widget *also* wrote the
+coordinates to two globally named inputs, `svelte_data` and
+`app-primary-svelte_data`, which meant that with more than one widget the last
+one to change won. That behaviour is now opt-in:
+
+```{r legacy, eval = FALSE}
+# only if old code still reads input$svelte_data / input$app-primary-svelte_data
+renderSillysplines(sillysplines(legacyInputs = TRUE))
+```
+
+# What changed in this release
+
+This section is for users upgrading from 1.0.1. The API is additive: existing
+calls keep working, but several inputs that used to be accepted silently (with
+wrong results) now raise a clear error.
+
+## Inputs are validated
+
+| Function | Previously | Now |
+| --- | --- | --- |
+| `create_data()` | `n_samples = 2.5` produced 2 rows; `n_samples = Inf` failed deep inside `runif()` | must be a single non-negative integer |
+| `create_data()` | `gap = NA` failed with `missing value where TRUE/FALSE needed`; `gap = c(0, 0.1)` with a coercion error | must be one number in `[0, 0.2]` |
+| `create_data()` | `xlim = c("a", "b")` failed with `non-numeric argument to binary operator`; reversed limits were silently flipped | numeric, finite, length 2; reversed limits normalised |
+| `create_data()` | coordinates with `NA`, `Inf` or non-numeric entries were used as-is | rejected with a message naming the problem |
+| `create_data()` | a vertical boundary (duplicate `x`) collapsed the spline with a warning | error: coordinates need distinct `x` |
+| `classify_boundary()` | `boundary_coord` that was a list, had one row, or `NA` rows gave `argument is of length zero`, `need at least two non-NA values`, or silently mislabelled points | matrix/data frame with at least two finite points and distinct `x` |
+| `classify_boundary()` | `classes` was not checked | must be a length-2 character vector |
+| `classify_boundary()` | returned `numeric`/`logical` predictions for degenerate input | always character, `NA_character_` where no prediction is possible |
+
+## Bugs fixed
+
+* `create_data(type = "normal", n_samples = 1)` returned a row of `NaN`
+  (min-max rescaling divided by a zero range). A one-point sample now sits at
+  the centre of the sampling box.
+* `create_data(n_samples = 0)` returned a zero-row data frame whose `class`
+  column was logical, while non-empty results were character. It is now
+  character either way, so `rbind()` and comparisons behave.
+* `add_noise_vars()` used to rename the original `x` and `y` columns to `x3`
+  and `x4`, so its output could not be passed to `trim_shape()` or
+  `classify_boundary()`. It now keeps `x` and `y` and adds `noise1`, ... before
+  `class`.
+* `add_noise_vars()` drew the noise from `range(c(x, y))`, which is the wrong
+  scale whenever `x` and `y` have different ranges. The new `lims` argument
+  lets you set it explicitly.
+* `trim_shape()` returned rows of `NA` when a column was constant or when the
+  input contained a missing row, and its `4` threshold was hard-coded. The
+  threshold is now the `cutoff` argument, and bad input errors instead of
+  producing `NA` rows.
+
+## The widget changed
+
+* **Styles are scoped.** The widget used to ship global `a`, `button` and
+  `:root` rules, which restyled every link and button on the hosting page. Only
+  the widget's own classes are emitted now.
+* **It respects the height you give it.** The canvas used to force a square
+  aspect ratio, so `sillysplinesOutput(height = "400px")` overflowed its
+  container; it now fills the box.
+* **It survives being hidden.** Pointer maths crashed when the SVG had no
+  layout (`getScreenCTM()` returned `NULL`), which happens in a hidden tab or a
+  collapsed panel. Those events are now ignored.
+* **It is keyboard accessible.** The canvas is focusable and the arrow keys
+  move the selected point (`Shift` for 10-unit steps).
+* **Drag gestures keep points apart.** When two neighbours were dragged to the
+  same `x`, the exported boundary had duplicate coordinates, which
+  `create_data()` cannot use.
+* **Legacy Shiny inputs are opt-in** via `legacyInputs = TRUE`, as described
+  above.
+
+## Documentation and packaging
+
+* `renderSillysplines()`'s return value is documented (a malformed `@return`
+  tag had leaked a literal `@return` line into the `\arguments{}` section of
+  the help page).
+* `sillysplines()` imports `createWidget()` explicitly, and deprecates nothing.
+* The descriptions of `add_noise_vars()`, `trim_shape()`, `gap` (a vertical
+  distance, so the band it removes depends on the slope) and of the boundary's
+  flat extension beyond its endpoints were corrected.
+* The leftover development page `inst/htmlwidgets/index.html` was removed, and
+  the htmlwidget dependency version now matches the package version.
+* New tests cover every validation path above, and the package passes
+  `R CMD check` without warnings or notes.
+
+# Where to go next
+
+* `?create_data` for every sampling option,
+* `?classify_boundary` for the labelling rule and `advantage`,
+* `?add_noise_vars` and `?trim_shape` for the post-processing helpers,
+* `?sillysplines` for the widget, including `legacyInputs`.

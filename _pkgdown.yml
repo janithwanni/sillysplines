@@ -1,4 +1,9 @@
+---
 url: https://janithwanni.github.io/sillysplines/
 template:
   bootstrap: 5
 
+articles:
+  - title: Introduction
+    navbar: ~
+    contents: sillysplines
